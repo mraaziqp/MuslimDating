@@ -82,6 +82,15 @@ export const users = pgTable(
     completedModules: text("completed_modules").array().notNull().default(sql`ARRAY[]::text[]`),
 
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+
+    /** Bumped to revoke every session token issued before (logout everywhere, password reset, deletion). */
+    sessionVersion: integer("session_version").notNull().default(0),
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    termsVersion: text("terms_version"),
+    termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+    /** Set when the member deleted their account; the row is then an anonymised tombstone. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -148,6 +157,46 @@ export const linkInvites = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [index("idx_invites_child").on(t.childId)],
+);
+
+// ─── Auth tokens (email verification, password reset) ────────────────────────
+
+/** Only a SHA-256 hash of each token is stored; tokens are single-use and expire. */
+export const authTokens = pgTable(
+  "auth_tokens",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    purpose: text("purpose").notNull().$type<"VERIFY_EMAIL" | "RESET_PASSWORD">(),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("idx_auth_tokens_user_purpose").on(t.userId, t.purpose)],
+);
+
+// ─── Blocks ───────────────────────────────────────────────────────────────────
+
+/** A private block: both members disappear from each other's discovery and requests. */
+export const userBlocks = pgTable(
+  "user_blocks",
+  {
+    blockerId: uuid("blocker_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    blockedId: uuid("blocked_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ name: "user_blocks_pk", columns: [t.blockerId, t.blockedId] }),
+    index("idx_user_blocks_blocked").on(t.blockedId),
+    check("chk_user_blocks_not_self", sql`${t.blockerId} <> ${t.blockedId}`),
+  ],
 );
 
 // ─── Discovery reactions ──────────────────────────────────────────────────────

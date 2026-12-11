@@ -11,7 +11,7 @@
  * Fields a member has hidden are never matched by a filter or keyword, so
  * search cannot be used to infer them.
  */
-import { and, count, desc, eq, gte, ilike, inArray, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import {
   MAX_ACTIVE_CHATS,
   MAX_PENDING_OUTGOING,
@@ -62,6 +62,7 @@ function availableSeekerConditions(viewer: User): SQL[] {
   return [
     inArray(users.role, [...SEEKER_ROLES]),
     eq(users.accountStatus, "ACTIVE"),
+    isNull(users.deletedAt),
     eq(users.onboardingCompleted, true),
     eq(users.readinessCompleted, true),
     ne(users.id, viewer.id),
@@ -85,6 +86,10 @@ function contactableConditions(viewer: User & { gender: "male" | "female" }): SQ
       SELECT 1 FROM reports r
        WHERE (r.reporter_id = ${viewer.id}::uuid AND r.reported_id = ${users.id})
           OR (r.reporter_id = ${users.id} AND r.reported_id = ${viewer.id}::uuid))`,
+    sql`NOT EXISTS (
+      SELECT 1 FROM user_blocks b
+       WHERE (b.blocker_id = ${viewer.id}::uuid AND b.blocked_id = ${users.id})
+          OR (b.blocker_id = ${users.id} AND b.blocked_id = ${viewer.id}::uuid))`,
   ];
 }
 

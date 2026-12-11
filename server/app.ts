@@ -2,7 +2,15 @@ import express, { type Request, type Response } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import {
+  acceptTermsSchema,
   accountActionSchema,
+  blockSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  tokenSchema,
+  type SessionTokenResponse,
   adminConnectionsQuerySchema,
   assignRoleSchema,
   auditQuerySchema,
@@ -28,6 +36,18 @@ import {
   userDirectoryQuerySchema,
   type AuthResponse,
 } from "../src/lib/contracts.js";
+import {
+  acceptTerms,
+  changePassword,
+  deleteAccount,
+  emailVerificationRequired,
+  exportAccountData,
+  requestPasswordReset,
+  resetPassword,
+  sendVerificationEmail,
+  signOutEverywhere,
+  verifyEmail,
+} from "./actions/account.js";
 import * as admin from "./actions/admin.js";
 import { getConversationTranscript, getUserDetail, listAllConnections } from "./actions/admin-oversight.js";
 import { getChat, sendMessage } from "./actions/chat.js";
@@ -54,6 +74,7 @@ import {
 import { deletePhoto, readPhoto, uploadPhoto } from "./actions/photos.js";
 import { submitReadinessModule } from "./actions/readiness.js";
 import { createReport } from "./actions/reports.js";
+import { blockMember, listBlockedMembers, unblockMember } from "./actions/safety.js";
 import {
   completeOnboarding,
   getSelf,
@@ -65,7 +86,9 @@ import {
 import { actor, bearerFrom, requireAuth, requireOnboarded, requireRole, signSessionToken, verifyBearerToken } from "./auth.js";
 import { getDatabase, getDb } from "./db.js";
 import { AppError, errorMiddleware, errors, parseInput, route, uuidParam } from "./http.js";
+import { emailConfigured } from "./email.js";
 import { pendingMigrations } from "./migrations.js";
+import { enforceRateLimit } from "./rate-limit.js";
 
 function clientIp(req: Request): string {
   return req.ip ?? req.socket.remoteAddress ?? "unknown";
@@ -108,17 +131,27 @@ export function createApp(): express.Express {
   const adminOnly = [requireAuth, requireRole("ADMIN")];
 
   // ── Health ────────────────────────────────────────────────────────────────
+  /**
+   * Public liveness check. Configuration details (database driver, pending migrations,
+   * which secrets are set) are only returned to a caller presenting CRON_SECRET.
+   */
   app.get(
     "/api/health",
-    route(async () => {
+    route(async (req) => {
       const handle = await getDatabase();
       const pending = await pendingMigrations(handle.db);
+      const ok = pending.length === 0;
+      const secret = process.env.CRON_SECRET;
+      const provided = bearerFrom(req);
+      if (!secret || !provided || !secretsMatch(provided, secret)) return { ok };
       return {
-        ok: pending.length === 0,
+        ok,
         database: handle.kind,
         pendingMigrations: pending,
         jwtSecretConfigured: (process.env.JWT_SECRET?.length ?? 0) >= 32,
-        cronSecretConfigured: Boolean(process.env.CRON_SECRET),
+        cronSecretConfigured: true,
+        emailConfigured: emailConfigured(),
+        emailVerificationRequired: emailVerificationRequired(),
       };
     }),
   );
@@ -129,7 +162,9 @@ export function createApp(): express.Express {
     route(async (req): Promise<AuthResponse> => {
       const db = await getDb();
       const user = await registerWithPassword(db, parseInput(registerSchema, req.body), clientIp(req));
-      return { token: await signSessionToken(user.id), user: await getSelf(db, user.id) };
+      // Best effort: a delivery problem must not fail the sign-up; the member can resend.
+      await sendVerificationEmail(db, user).catch((err) => console.error("[auth] verification email failed", err));
+      return { token: await signSessionToken(user), user: await getSelf(db, user.id) };
     }),
   );
 
@@ -138,7 +173,7 @@ export function createApp(): express.Express {
     route(async (req): Promise<AuthResponse> => {
       const db = await getDb();
       const user = await loginWithPassword(db, parseInput(loginSchema, req.body), clientIp(req));
-      return { token: await signSessionToken(user.id), user: await getSelf(db, user.id) };
+      return { token: await signSessionToken(user), user: await getSelf(db, user.id) };
     }),
   );
 
@@ -153,6 +188,35 @@ export function createApp(): express.Express {
       const db = await getDb();
       const user = await provisionFirebaseUser(db, verified);
       return getSelf(db, user.id);
+    }),
+  );
+
+  // ── Email verification & password recovery (public, enumeration-safe) ─────
+  app.post(
+    "/api/auth/verify-email",
+    route(async (req) => {
+      const db = await getDb();
+      await enforceRateLimit(db, `verify-attempt:${clientIp(req)}`, 30, 3600, "Too many attempts. Try again later.");
+      await verifyEmail(db, parseInput(tokenSchema, req.body).token);
+      return { ok: true };
+    }),
+  );
+
+  app.post(
+    "/api/auth/forgot-password",
+    route(async (req) => {
+      await requestPasswordReset(await getDb(), parseInput(forgotPasswordSchema, req.body).email, clientIp(req));
+      return { ok: true, message: "If an account exists for that address, we have emailed instructions." };
+    }),
+  );
+
+  app.post(
+    "/api/auth/reset-password",
+    route(async (req) => {
+      const db = await getDb();
+      await enforceRateLimit(db, `reset-attempt:${clientIp(req)}`, 20, 3600, "Too many attempts. Try again later.");
+      await resetPassword(db, parseInput(resetPasswordSchema, req.body));
+      return { ok: true };
     }),
   );
 
@@ -211,6 +275,73 @@ export function createApp(): express.Express {
       res.setHeader("Content-Disposition", "inline");
       res.send(photo.data);
       return undefined;
+    }),
+  );
+
+  // ── Account security, privacy & safety ────────────────────────────────────
+  app.post(
+    "/api/me/verify-email/resend",
+    ...authed,
+    route(async (req) => sendVerificationEmail(await getDb(), actor(req))),
+  );
+
+  app.post(
+    "/api/me/password",
+    ...authed,
+    route(async (req): Promise<SessionTokenResponse> => {
+      const updated = await changePassword(await getDb(), actor(req), parseInput(changePasswordSchema, req.body));
+      return { token: await signSessionToken(updated) };
+    }),
+  );
+
+  app.post(
+    "/api/me/sessions/revoke",
+    ...authed,
+    route(async (req) => {
+      await signOutEverywhere(await getDb(), actor(req));
+      return { ok: true };
+    }),
+  );
+
+  app.post(
+    "/api/me/terms",
+    ...authed,
+    route(async (req) => {
+      const db = await getDb();
+      const user = await acceptTerms(db, actor(req), parseInput(acceptTermsSchema, req.body).version);
+      return getSelf(db, user.id);
+    }),
+  );
+
+  app.get(
+    "/api/me/export",
+    ...authed,
+    route(async (req: Request, res: Response) => {
+      const data = await exportAccountData(await getDb(), actor(req));
+      res.setHeader("Content-Disposition", 'attachment; filename="nikahpath-my-data.json"');
+      return data;
+    }),
+  );
+
+  app.post(
+    "/api/me/delete",
+    ...authed,
+    route(async (req) => {
+      await deleteAccount(await getDb(), actor(req), parseInput(deleteAccountSchema, req.body));
+      return { ok: true };
+    }),
+  );
+
+  app.get("/api/blocks", ...member, route(async (req) => listBlockedMembers(await getDb(), actor(req))));
+  app.put(
+    "/api/blocks/:id",
+    ...member,
+    route(async (req) => {
+      const db = await getDb();
+      const id = uuidParam(req.params.id, "member id");
+      if (parseInput(blockSchema, req.body).blocked) await blockMember(db, actor(req), id);
+      else await unblockMember(db, actor(req), id);
+      return { ok: true };
     }),
   );
 

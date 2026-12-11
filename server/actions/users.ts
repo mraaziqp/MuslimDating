@@ -8,6 +8,7 @@ import type {
   RegisterInput,
   SelfUser,
 } from "../../src/lib/contracts.js";
+import { CURRENT_TERMS_VERSION } from "../../src/lib/constants.js";
 import { profilePhotos, users, type NewUser, type User } from "../../src/lib/schema.js";
 import { recordAudit } from "../audit.js";
 import { assertAccountUsable, type VerifiedToken } from "../auth.js";
@@ -49,7 +50,13 @@ export async function registerWithPassword(db: Database, input: RegisterInput, i
   try {
     [created] = await db
       .insert(users)
-      .values({ firebaseUid: `local:${randomUUID()}`, email, passwordHash, role: "SOLO" })
+      .values({
+        firebaseUid: `local:${randomUUID()}`,
+        email,
+        passwordHash,
+        role: "SOLO",
+        ...(input.acceptTerms ? { termsVersion: CURRENT_TERMS_VERSION, termsAcceptedAt: new Date() } : {}),
+      })
       .returning();
   } catch (err) {
     throw translateDatabaseError(err) ?? err;

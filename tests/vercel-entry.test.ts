@@ -60,7 +60,7 @@ describe("Vercel entry point", () => {
   it("serves requests without a body", async () => {
     const res = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(15_000) });
     expect(res.status).toBe(200);
-    expect(((await res.json()) as { database: string }).database).toBe("pglite");
+    expect(((await res.json()) as { ok: boolean }).ok).toBe(true);
   });
 
   it("uses the body Vercel already parsed instead of waiting on the drained stream", async () => {

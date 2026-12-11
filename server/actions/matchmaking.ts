@@ -45,6 +45,8 @@ import { photoAccessFor, requiresGuardian, toBrief, toPublicProfile } from "../p
 import { enforceRateLimit } from "../rate-limit.js";
 import { asNumber, rowsOf } from "../rows.js";
 import { cleanupStaleConnections } from "./cron.js";
+import { emailVerificationRequired } from "./account.js";
+import { isBlockedBetween } from "./safety.js";
 import { countAllUnread, totalUnread, unreadByConnection } from "./unread.js";
 
 const PENDING_STATUSES: ConnectionStatus[] = ["PENDING_MALE_PARENT", "PENDING_FEMALE_PARENT"];
@@ -406,7 +408,7 @@ export async function listConnections(db: Database, actor: User): Promise<Connec
 // ─── Commands ─────────────────────────────────────────────────────────────────
 
 function isDiscoverable(user: User): boolean {
-  return isSeeker(user) && user.accountStatus === "ACTIVE" && user.onboardingCompleted && user.gender !== null;
+  return isSeeker(user) && user.accountStatus === "ACTIVE" && !user.deletedAt && user.onboardingCompleted && user.gender !== null;
 }
 
 export async function createConnection(db: Database, sender: User, receiverId: string): Promise<ConnectionView> {
@@ -421,6 +423,9 @@ export async function createConnection(db: Database, sender: User, receiverId: s
     throw errors.forbidden("Complete your profile before sending requests.", "PROFILE_INCOMPLETE");
   }
   if (receiverId === sender.id) throw errors.badRequest("You cannot connect with yourself.");
+  if (emailVerificationRequired() && !sender.emailVerifiedAt) {
+    throw errors.forbidden("Confirm your email address before sending requests.", "EMAIL_UNVERIFIED");
+  }
 
   const unavailable = errors.notFound("This member is not available for new requests.", "RECIPIENT_UNAVAILABLE");
   const [receiver] = await db.select().from(users).where(eq(users.id, receiverId)).limit(1);
@@ -438,7 +443,7 @@ export async function createConnection(db: Database, sender: User, receiverId: s
       ),
     )
     .limit(1);
-  if (blocked) throw unavailable;
+  if (blocked || (await isBlockedBetween(db, sender.id, receiver.id))) throw unavailable;
 
   const senderNeedsGuardian = requiresGuardian(sender);
   if (senderNeedsGuardian && !(await hasWaliLink(db, sender.id))) {

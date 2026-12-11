@@ -32,13 +32,17 @@ const firebaseJwks = createRemoteJWKSet(
 // ─── Tokens ───────────────────────────────────────────────────────────────────
 
 export type VerifiedToken =
-  | { kind: "session"; userId: string }
+  | { kind: "session"; userId: string; sessionVersion: number }
   | { kind: "firebase"; uid: string; email: string | null; emailVerified: boolean; name: string | null };
 
-export async function signSessionToken(userId: string): Promise<string> {
-  return new SignJWT({})
+/**
+ * `sv` is the account's session version at issue time. Bumping `users.session_version`
+ * (sign out everywhere, password reset, deletion) revokes every older token.
+ */
+export async function signSessionToken(user: Pick<User, "id" | "sessionVersion">): Promise<string> {
+  return new SignJWT({ sv: user.sessionVersion })
     .setProtectedHeader({ alg: "HS256" })
-    .setSubject(userId)
+    .setSubject(user.id)
     .setIssuer(SESSION_ISSUER)
     .setAudience(SESSION_AUDIENCE)
     .setIssuedAt()
@@ -62,7 +66,9 @@ export async function verifyBearerToken(token: string): Promise<VerifiedToken> {
         algorithms: ["HS256"],
       });
       if (!payload.sub) throw new Error("missing subject");
-      return { kind: "session", userId: payload.sub };
+      // Tokens issued before session versions existed carry no `sv`; they count as version 0.
+      const sessionVersion = typeof payload.sv === "number" ? payload.sv : 0;
+      return { kind: "session", userId: payload.sub, sessionVersion };
     }
 
     if (alg === "RS256") {
@@ -155,6 +161,9 @@ export const requireAuth: RequestHandler = (req: Request, _res: Response, next: 
     const verified = await verifyBearerToken(token);
     const db = await getDb();
     const found = await loadUserForToken(db, verified);
+    if (found && (found.deletedAt || (verified.kind === "session" && verified.sessionVersion !== found.sessionVersion))) {
+      throw errors.unauthorized("Your session has ended. Please sign in again.", "INVALID_TOKEN");
+    }
     if (!found) {
       throw errors.unauthorized(
         verified.kind === "firebase" ? "Finish signing in to create your account." : "Account not found.",

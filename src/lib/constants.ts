@@ -8,6 +8,12 @@ export const MAX_PENDING_OUTGOING = 5;
 /** A passed profile stays out of discovery for this long, then may be suggested again. */
 export const PASS_COOLDOWN_DAYS = 30;
 
+/**
+ * Version of the Terms of Use and Privacy Notice shown at sign-up. Bump it when either
+ * document changes materially; members are then asked to accept the new version.
+ */
+export const CURRENT_TERMS_VERSION = "2026-12-draft";
+
 export const REACTION_KINDS = ["SAVED", "PASSED"] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
 
@@ -89,6 +95,13 @@ export const AUDIT_ACTIONS = [
   "ROLE_ASSIGNED",
   "PHOTO_REMOVED",
   "ADMIN_VIEWED_CONVERSATION",
+  "EMAIL_VERIFIED",
+  "PASSWORD_RESET",
+  "PASSWORD_CHANGED",
+  "SESSIONS_REVOKED",
+  "TERMS_ACCEPTED",
+  "DATA_EXPORTED",
+  "ACCOUNT_DELETED",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

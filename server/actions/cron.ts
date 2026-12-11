@@ -2,12 +2,16 @@ import { sql } from "drizzle-orm";
 import { PASS_COOLDOWN_DAYS, STALE_CONNECTION_DAYS } from "../../src/lib/contracts.js";
 import type { Database } from "../db.js";
 import { asString, rowsOf } from "../rows.js";
+import { purgeDeletedAccountData } from "./account.js";
 
 export interface CleanupResult {
   terminatedConnectionIds: string[];
   liftedSuspensionUserIds: string[];
   purgedRateLimitRows: number;
   purgedExpiredPasses: number;
+  purgedAuthTokens: number;
+  /** Deleted accounts that still had personal data attached (an interrupted deletion) and were finished. */
+  completedDeletions: number;
   ranAt: string;
 }
 
@@ -70,11 +74,34 @@ export async function cleanupStaleConnections(db: Database): Promise<CleanupResu
       RETURNING target_id`),
   ).length;
 
+  const purgedTokens = rowsOf(
+    await db.execute(sql`
+      DELETE FROM auth_tokens
+       WHERE expires_at < now() - interval '1 day' OR used_at < now() - interval '1 day'
+      RETURNING id`),
+  ).length;
+
+  const unfinished = rowsOf(
+    await db.execute(sql`
+      SELECT u.id FROM users u
+       WHERE u.deleted_at IS NOT NULL
+         AND (EXISTS (SELECT 1 FROM messages m WHERE m.sender_id = u.id)
+           OR EXISTS (SELECT 1 FROM profile_photos p WHERE p.user_id = u.id)
+           OR EXISTS (SELECT 1 FROM parent_child_links l WHERE l.parent_id = u.id OR l.child_id = u.id)
+           OR EXISTS (SELECT 1 FROM profile_reactions r WHERE r.user_id = u.id OR r.target_id = u.id)
+           OR EXISTS (SELECT 1 FROM connections c
+                       WHERE (c.sender_id = u.id OR c.receiver_id = u.id) AND c.status <> 'TERMINATED' AND c.status <> 'REJECTED'))
+       LIMIT 100`),
+  ).map((r) => asString(r.id));
+  for (const id of unfinished) await purgeDeletedAccountData(db, id);
+
   return {
     terminatedConnectionIds: terminated,
     liftedSuspensionUserIds: lifted,
     purgedRateLimitRows: purged,
     purgedExpiredPasses: expiredPasses,
+    purgedAuthTokens: purgedTokens,
+    completedDeletions: unfinished.length,
     ranAt: new Date().toISOString(),
   };
 }

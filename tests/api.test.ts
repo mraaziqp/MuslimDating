@@ -40,7 +40,8 @@ describe("HTTP API security boundary", () => {
   it("reports health", async () => {
     const res = await call("/api/health");
     expect(res.status).toBe(200);
-    expect(res.body.database).toBe("pglite");
+    // Configuration details are only for callers holding CRON_SECRET.
+    expect(res.body).toEqual({ ok: true });
   });
 
   it("requires a verified bearer token (no more client-supplied firebaseUid)", async () => {

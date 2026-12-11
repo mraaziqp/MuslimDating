@@ -355,6 +355,68 @@ export const MIGRATIONS: Migration[] = [
       addConstraint("profile_reactions", "chk_reactions_note_length", "CHECK (note IS NULL OR char_length(note) <= 500)"),
     ],
   },
+  {
+    // Additive only: new columns have safe defaults and nothing existing is rewritten
+    // except a backfill that marks Google accounts (verified by Google) as email-verified.
+    id: "0006_account_security_and_safety",
+    statements: [
+      // ── Session revocation, verification, consent, deletion ──
+      addColumn("users", "session_version integer NOT NULL DEFAULT 0"),
+      addColumn("users", "email_verified_at timestamptz"),
+      addColumn("users", "terms_version text"),
+      addColumn("users", "terms_accepted_at timestamptz"),
+      addColumn("users", "deleted_at timestamptz"),
+      `UPDATE users SET email_verified_at = created_at
+        WHERE email_verified_at IS NULL AND firebase_uid NOT LIKE 'local:%' AND firebase_uid NOT LIKE 'deleted:%';`,
+
+      // ── Single-use, hashed, expiring tokens (email verification, password reset) ──
+      `CREATE TABLE IF NOT EXISTS auth_tokens (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL,
+        purpose text NOT NULL,
+        token_hash text NOT NULL,
+        expires_at timestamptz NOT NULL,
+        used_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );`,
+      fk("auth_tokens", "user_id", "cascade"),
+      addConstraint("auth_tokens", "auth_tokens_token_hash_unique", "UNIQUE (token_hash)"),
+      addConstraint("auth_tokens", "chk_auth_tokens_purpose", "CHECK (purpose IN ('VERIFY_EMAIL', 'RESET_PASSWORD'))"),
+      "CREATE INDEX IF NOT EXISTS idx_auth_tokens_user_purpose ON auth_tokens USING btree (user_id, purpose);",
+
+      // ── Blocking (private; hides both members from each other everywhere) ──
+      `CREATE TABLE IF NOT EXISTS user_blocks (
+        blocker_id uuid NOT NULL,
+        blocked_id uuid NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT user_blocks_pk PRIMARY KEY (blocker_id, blocked_id)
+      );`,
+      fk("user_blocks", "blocker_id", "cascade"),
+      fk("user_blocks", "blocked_id", "cascade"),
+      addConstraint("user_blocks", "chk_user_blocks_not_self", "CHECK (blocker_id <> blocked_id)"),
+      "CREATE INDEX IF NOT EXISTS idx_user_blocks_blocked ON user_blocks USING btree (blocked_id);",
+
+      // ── Pending-request cap enforced atomically (was a read-then-insert check) ──
+      `CREATE OR REPLACE FUNCTION enforce_pending_request_limit() RETURNS trigger LANGUAGE plpgsql AS $$
+      DECLARE
+        pending integer;
+      BEGIN
+        IF NEW.status IN ('PENDING_MALE_PARENT', 'PENDING_FEMALE_PARENT') THEN
+          PERFORM pg_advisory_xact_lock(hashtextextended(NEW.sender_id::text, 11));
+          SELECT count(*) INTO pending FROM connections
+           WHERE sender_id = NEW.sender_id AND id <> NEW.id
+             AND status IN ('PENDING_MALE_PARENT', 'PENDING_FEMALE_PARENT');
+          IF pending >= 5 THEN
+            RAISE EXCEPTION 'PENDING_LIMIT: sender has % pending requests', pending
+              USING ERRCODE = 'check_violation';
+          END IF;
+        END IF;
+        RETURN NEW;
+      END $$;`,
+      "DROP TRIGGER IF EXISTS trg_connections_pending_limit ON connections;",
+      "CREATE TRIGGER trg_connections_pending_limit BEFORE INSERT ON connections FOR EACH ROW EXECUTE FUNCTION enforce_pending_request_limit();",
+    ],
+  },
 ];
 
 /**

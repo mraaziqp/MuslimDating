@@ -14,7 +14,10 @@ export interface AuthContextValue {
   /** Shown when the server reports the account as banned or suspended. */
   blockedMessage: string | null;
   loginWithPassword: (email: string, password: string) => Promise<SelfUser>;
+  /** Only call once the member has ticked the terms & privacy notice; consent is recorded. */
   registerWithPassword: (email: string, password: string) => Promise<SelfUser>;
+  /** Stores a session token re-issued by the server (e.g. after a password change). */
+  replaceSessionToken: (token: string) => void;
   signInWithGoogle: () => Promise<SelfUser>;
   logout: () => Promise<void>;
   /** Re-validates the session with the server and returns the fresh user. */
@@ -107,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const registerWithPassword = useCallback(async (email: string, password: string) => {
-    const { token, user: fresh } = await api.register({ email, password });
+    const { token, user: fresh } = await api.register({ email, password, acceptTerms: true });
     if (auth.currentUser) await signOut(auth);
     writeSession(token);
     setUserState(fresh);
@@ -130,6 +133,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const replaceSessionToken = useCallback((token: string) => {
+    if (readSession()) writeSession(token);
+  }, []);
+
   const refresh = useCallback(async () => {
     try {
       const fresh = await api.me();
@@ -149,13 +156,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       blockedMessage,
       loginWithPassword,
       registerWithPassword,
+      replaceSessionToken,
       signInWithGoogle,
       logout: clearSession,
       refresh,
       setUser: setUserState,
       dismissBlocked: () => setBlockedMessage(null),
     }),
-    [status, user, blockedMessage, loginWithPassword, registerWithPassword, signInWithGoogle, clearSession, refresh],
+    [
+      status,
+      user,
+      blockedMessage,
+      loginWithPassword,
+      registerWithPassword,
+      replaceSessionToken,
+      signInWithGoogle,
+      clearSession,
+      refresh,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

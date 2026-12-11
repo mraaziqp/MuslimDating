@@ -44,6 +44,8 @@ export function toSelfUser(user: User, hasPhoto: boolean): SelfUser {
     completedModules: user.completedModules,
     hasPhoto,
     hasPassword: user.passwordHash !== null,
+    emailVerified: user.emailVerifiedAt !== null,
+    termsVersion: user.termsVersion,
     authProvider: user.firebaseUid.startsWith("local:") ? "password" : "google",
     createdAt: user.createdAt.toISOString(),
   };

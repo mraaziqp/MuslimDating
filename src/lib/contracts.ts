@@ -38,9 +38,13 @@ import {
 const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 
+const newPassword = z.string().min(8, "Password must be at least 8 characters.").max(128);
+
 export const registerSchema = z.object({
   email: z.email().max(254),
-  password: z.string().min(8, "Password must be at least 8 characters.").max(128),
+  password: newPassword,
+  /** True when the member ticked the terms and privacy notice; recorded with its version. */
+  acceptTerms: z.boolean().optional(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
@@ -50,6 +54,45 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
+
+// ─── Account security & privacy ───────────────────────────────────────────────
+
+export const tokenSchema = z.object({ token: z.string().trim().min(20).max(200) });
+
+export const forgotPasswordSchema = z.object({ email: z.email().max(254) });
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(20).max(200),
+  password: newPassword,
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword,
+});
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+/** Password accounts confirm with their password; Google accounts type their email address. */
+export const deleteAccountSchema = z.object({
+  password: z.string().max(128).optional(),
+  confirmEmail: z.string().trim().max(254).optional(),
+});
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
+
+export const acceptTermsSchema = z.object({ version: z.string().trim().min(1).max(40) });
+
+export const blockSchema = z.object({ blocked: z.boolean() });
+
+export interface BlockedMember {
+  id: string;
+  displayName: string;
+  blockedAt: string;
+}
+
+export interface SessionTokenResponse {
+  token: string;
+}
 
 export const onboardingSchema = z.object({
   displayName: trimmed(2, 80),
@@ -254,6 +297,9 @@ export interface SelfUser {
   completedModules: string[];
   hasPhoto: boolean;
   hasPassword: boolean;
+  emailVerified: boolean;
+  /** Version of the terms & privacy notice the member accepted; null if never. */
+  termsVersion: string | null;
   authProvider: "password" | "google";
   createdAt: string;
 }
