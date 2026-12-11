@@ -5,7 +5,7 @@ import { Button } from "../ui/button";
 export function PageLoader({ label = "Loading…" }: { label?: string }) {
   return (
     <div role="status" className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-slate-500">
-      <Loader2 className="size-6 animate-spin text-rose-500" aria-hidden />
+      <Loader2 className="size-6 animate-spin text-brand-500" aria-hidden />
       <span className="text-sm">{label}</span>
     </div>
   );
@@ -13,8 +13,8 @@ export function PageLoader({ label = "Loading…" }: { label?: string }) {
 
 export function ErrorState({ error, onRetry }: { error: Error; onRetry?: () => void }) {
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-2xl border border-rose-100 bg-white p-8 text-center">
-      <AlertTriangle className="size-8 text-rose-500" aria-hidden />
+    <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-2xl border border-brand-100 bg-white p-8 text-center">
+      <AlertTriangle className="size-8 text-brand-500" aria-hidden />
       <p className="font-medium text-slate-800">We couldn't load this page</p>
       <p className="text-sm text-slate-500">{error.message}</p>
       {onRetry && (
@@ -51,7 +51,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-brand-900 sm:text-3xl">{title}</h1>
         {description && <p className="text-sm text-slate-600">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

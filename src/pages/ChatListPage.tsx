@@ -50,7 +50,7 @@ function ChatRow({ view }: { view: ConnectionView }) {
         </div>
       </div>
       {view.unreadCount > 0 ? (
-        <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-bold text-white">
+        <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white">
           {view.unreadCount > 99 ? "99+" : view.unreadCount}
           <span className="sr-only"> unread</span>
         </span>

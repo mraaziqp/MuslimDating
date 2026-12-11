@@ -24,7 +24,7 @@ export function MatchDialog({ view, onClose }: { view: ConnectionView | null; on
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
-            <Link to={`/chat/${view.id}`} className={cn(buttonVariants(), "h-10 bg-rose-600 text-white hover:bg-rose-700")}>
+            <Link to={`/chat/${view.id}`} className={cn(buttonVariants(), "h-10 bg-brand-600 text-white hover:bg-brand-700")}>
               <MessageSquare /> Say salaam
             </Link>
             <Button variant="ghost" onClick={onClose}>

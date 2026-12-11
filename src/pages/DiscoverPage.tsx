@@ -30,6 +30,7 @@ import {
   type DiscoverFilters,
 } from "../components/discover/filters";
 import { EmptyState, ErrorState, PageLoader } from "../components/shared/PageState";
+import { BlockDialog } from "../components/shared/BlockDialog";
 import { ReportDialog } from "../components/shared/ReportDialog";
 import { Badge } from "../components/ui/badge";
 import { Button, buttonVariants } from "../components/ui/button";
@@ -47,7 +48,7 @@ import { cn } from "../lib/utils";
 type Tab = "today" | "browse" | "saved";
 type ViewMode = "deck" | "grid";
 /** Why a profile has left every list for the rest of this visit. */
-type GoneReason = "passed" | "requested" | "reported" | "unavailable";
+type GoneReason = "passed" | "requested" | "reported" | "blocked" | "unavailable";
 
 type LastAction =
   | { kind: "pass"; profile: DiscoverProfile }
@@ -131,7 +132,7 @@ function RoundAction({
       aria-label={label}
       title={shortcut ? `${label} (${shortcut})` : label}
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full border bg-white shadow-md transition outline-none hover:scale-105 focus-visible:ring-4 focus-visible:ring-rose-300/60 active:scale-95 disabled:pointer-events-none disabled:opacity-35",
+        "flex shrink-0 items-center justify-center rounded-full border bg-white shadow-md transition outline-none hover:scale-105 focus-visible:ring-4 focus-visible:ring-brand-300/60 active:scale-95 disabled:pointer-events-none disabled:opacity-35",
         className,
       )}
       {...props}
@@ -172,6 +173,7 @@ export function DiscoverPage() {
 
   const [detail, setDetail] = useState<DiscoverProfile | null>(null);
   const [reporting, setReporting] = useState<DiscoverProfile | null>(null);
+  const [blocking, setBlocking] = useState<DiscoverProfile | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -461,7 +463,7 @@ export function DiscoverPage() {
   };
 
   const introVisible = introOpen && deckMode;
-  const dialogOpen = detail !== null || reporting !== null || notice !== null || filtersOpen || introVisible;
+  const dialogOpen = detail !== null || reporting !== null || blocking !== null || notice !== null || filtersOpen || introVisible;
   const shortcuts = useRef({ undo, lastAction, topCard });
   shortcuts.current = { undo, lastAction, topCard };
 
@@ -511,7 +513,7 @@ export function DiscoverPage() {
           title="Nothing saved yet"
           description="Swipe a card up, or tap the bookmark, to keep someone here while you think it over or talk to your family."
           action={
-            <Button onClick={() => setTab("browse")} className="bg-rose-600 text-white hover:bg-rose-700">
+            <Button onClick={() => setTab("browse")} className="bg-brand-600 text-white hover:bg-brand-700">
               Browse profiles
             </Button>
           }
@@ -526,7 +528,7 @@ export function DiscoverPage() {
           description="Your picks refresh every day. In the meantime you can browse everyone who is available."
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => setTab("browse")} className="bg-rose-600 text-white hover:bg-rose-700">
+              <Button onClick={() => setTab("browse")} className="bg-brand-600 text-white hover:bg-brand-700">
                 <Search /> Browse everyone
               </Button>
               <Link to="/requests" className={buttonVariants({ variant: "outline" })}>
@@ -583,7 +585,7 @@ export function DiscoverPage() {
     >
       {label}
       {count !== undefined && count > 0 && (
-        <span className={cn("rounded-full px-1.5 text-xs", tab === value ? "bg-rose-100 text-rose-700" : "bg-slate-200 text-slate-600")}>
+        <span className={cn("rounded-full px-1.5 text-xs", tab === value ? "bg-brand-100 text-brand-700" : "bg-slate-200 text-slate-600")}>
           {count}
         </span>
       )}
@@ -639,7 +641,7 @@ export function DiscoverPage() {
               shortcut="→"
               disabled={sending !== null}
               onClick={() => deck.current?.swipe("right")}
-              className="size-15 border-rose-600 bg-rose-600 text-white shadow-lg shadow-rose-600/30 min-[380px]:size-16"
+              className="size-15 border-brand-600 bg-brand-600 text-white shadow-lg shadow-brand-600/30 min-[380px]:size-16"
             >
               <Heart className="size-7 fill-current" />
             </RoundAction>
@@ -760,7 +762,7 @@ export function DiscoverPage() {
                   "Filters"
                 )}
                 {filterCount > 0 && (
-                  <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">
+                  <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
                     {filterCount}
                   </span>
                 )}
@@ -822,7 +824,7 @@ export function DiscoverPage() {
               key={chip.key}
               type="button"
               onClick={() => setFilters((f) => withoutFilter(f, chip.key))}
-              className="flex h-8 shrink-0 items-center gap-1 rounded-full border border-rose-200 bg-rose-50 pr-2 pl-3 text-xs font-medium text-rose-700 hover:bg-rose-100"
+              className="flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-200 bg-brand-50 pr-2 pl-3 text-xs font-medium text-brand-700 hover:bg-brand-100"
               aria-label={`Remove filter: ${chip.label}`}
             >
               {chip.label} <X className="size-3.5" />
@@ -852,6 +854,14 @@ export function DiscoverPage() {
           setDetail(null);
           setReporting(profile);
         }}
+        onBlock={
+          isSeeker
+            ? (profile) => {
+                setDetail(null);
+                setBlocking(profile);
+              }
+            : undefined
+        }
         blockedReason={blockedReason}
         busy={sending !== null}
       />
@@ -872,7 +882,7 @@ export function DiscoverPage() {
             <DialogDescription className="text-sm text-slate-600">{notice}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button onClick={() => setNotice(null)} className="bg-rose-600 text-white hover:bg-rose-700">
+            <Button onClick={() => setNotice(null)} className="bg-brand-600 text-white hover:bg-brand-700">
               Understood
             </Button>
           </DialogFooter>
@@ -887,7 +897,7 @@ export function DiscoverPage() {
           </DialogHeader>
           <ul className="space-y-3 text-sm text-slate-700">
             <li className="flex items-start gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-rose-600 text-white">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white">
                 <Heart className="size-4 fill-current" />
               </span>
               <span>
@@ -925,7 +935,7 @@ export function DiscoverPage() {
             </li>
           </ul>
           <DialogFooter>
-            <Button onClick={closeIntro} className="h-9 bg-rose-600 px-4 text-white hover:bg-rose-700">
+            <Button onClick={closeIntro} className="h-9 bg-brand-600 px-4 text-white hover:bg-brand-700">
               Bismillah, let's begin
             </Button>
           </DialogFooter>
@@ -939,6 +949,16 @@ export function DiscoverPage() {
           open
           onOpenChange={(open) => !open && setReporting(null)}
           onReported={() => markGone(reporting.id, "reported")}
+          onBlocked={() => markGone(reporting.id, "blocked")}
+        />
+      )}
+      {blocking && (
+        <BlockDialog
+          userId={blocking.id}
+          name={blocking.displayName}
+          open
+          onOpenChange={(open) => !open && setBlocking(null)}
+          onBlocked={() => markGone(blocking.id, "blocked")}
         />
       )}
     </div>

@@ -188,7 +188,7 @@ export function ConnectionCard({ view, onChange, expanded = false }: ConnectionC
               </Button>
             )}
             {view.canDecline && (
-              <Button variant="outline" className="border-rose-200 text-rose-600" onClick={() => setConfirm("decline")}>
+              <Button variant="outline" className="border-red-200 text-red-600" onClick={() => setConfirm("decline")}>
                 <X /> Decline
               </Button>
             )}
@@ -198,7 +198,7 @@ export function ConnectionCard({ view, onChange, expanded = false }: ConnectionC
               </Button>
             )}
             {view.status === "APPROVED" && isParty && (
-              <Link to={`/chat/${view.id}`} className={cn(buttonVariants(), "bg-rose-600 text-white hover:bg-rose-700")}>
+              <Link to={`/chat/${view.id}`} className={cn(buttonVariants(), "bg-brand-600 text-white hover:bg-brand-700")}>
                 <MessageSquare /> Open chat
               </Link>
             )}

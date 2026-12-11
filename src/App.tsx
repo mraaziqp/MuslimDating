@@ -26,12 +26,18 @@ const ReadinessModulePage = named(() => import("./pages/ReadinessModulePage"), "
 const AdminDashboardPage = named(() => import("./components/admin/AdminDashboard"), "AdminDashboard");
 const UnauthorizedPage = named(() => import("./pages/StatusPages"), "UnauthorizedPage");
 const NotFoundPage = named(() => import("./pages/StatusPages"), "NotFoundPage");
+const SettingsPage = named(() => import("./pages/SettingsPage"), "SettingsPage");
+const VerifyEmailPage = named(() => import("./pages/AccountPages"), "VerifyEmailPage");
+const ForgotPasswordPage = named(() => import("./pages/AccountPages"), "ForgotPasswordPage");
+const ResetPasswordPage = named(() => import("./pages/AccountPages"), "ResetPasswordPage");
+const PrivacyPage = named(() => import("./pages/LegalPages"), "PrivacyPage");
+const TermsPage = named(() => import("./pages/LegalPages"), "TermsPage");
 
 function BlockedBanner() {
   const { blockedMessage, dismissBlocked } = useAuth();
   if (!blockedMessage) return null;
   return (
-    <div role="alert" className="flex items-center justify-between gap-3 bg-rose-700 px-4 py-2 text-sm text-white">
+    <div role="alert" className="flex items-center justify-between gap-3 bg-red-700 px-4 py-2 text-sm text-white">
       <span>{blockedMessage} Contact support if you believe this is a mistake.</span>
       <button type="button" onClick={dismissBlocked} aria-label="Dismiss" className="rounded p-1 hover:bg-white/10">
         <X className="size-4" />
@@ -78,7 +84,7 @@ export default function App() {
     <ErrorBoundary>
       <AuthProvider>
         <BrowserRouter>
-          <div className="min-h-screen bg-slate-50 font-sans antialiased">
+          <div className="min-h-screen bg-cream-50 font-sans antialiased">
             <Navbar />
             <BlockedBanner />
             <Main>
@@ -87,6 +93,19 @@ export default function App() {
                   <Route path="/" element={<LandingPage />} />
                   <Route path="/onboarding" element={<OnboardingPage />} />
                   <Route path="/unauthorized" element={<UnauthorizedPage />} />
+                  <Route path="/verify-email" element={<VerifyEmailPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
+                  <Route path="/terms" element={<TermsPage />} />
+                  <Route
+                    path="/settings"
+                    element={
+                      <RequireAuth>
+                        <SettingsPage />
+                      </RequireAuth>
+                    }
+                  />
 
                   <Route
                     path="/discover"

@@ -89,7 +89,7 @@ export function ProfileCard({ profile, compatibility }: { profile: DiscoverProfi
         {/* One row of chips on a short card, two when there is room. */}
         <div className="flex max-h-7 flex-wrap gap-1.5 overflow-hidden [@container_(min-height:400px)]:max-h-[3.9rem]">
           {profile.prayerFrequency && (
-            <Chip icon={<Clock />} className="border-rose-100 bg-rose-50 text-rose-700">
+            <Chip icon={<Clock />} className="border-brand-100 bg-brand-50 text-brand-700">
               Prays {profile.prayerFrequency.toLowerCase()}
             </Chip>
           )}

@@ -46,7 +46,7 @@ export function ModerationQueue() {
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
       <section className="space-y-3">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-          <Flag className="size-4 text-rose-600" /> Open reports ({reports.length})
+          <Flag className="size-4 text-red-600" /> Open reports ({reports.length})
         </h3>
         {reports.length === 0 ? (
           <EmptyState icon={<CheckCircle2 />} title="No open reports" description="The community is in good shape." />

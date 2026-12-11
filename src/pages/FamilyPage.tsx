@@ -24,7 +24,7 @@ function LinkRow({ link, onRemove }: { link: FamilyLink; onRemove: (link: Family
         <p className="text-xs text-slate-500">{ROLE_LABELS[link.person.role]}</p>
       </div>
       <div className="flex items-center gap-2">
-        <Badge variant="outline" className={link.kind === "WALI" ? "border-rose-200 text-rose-700" : "border-emerald-200 text-emerald-700"}>
+        <Badge variant="outline" className={link.kind === "WALI" ? "border-brand-200 text-brand-700" : "border-emerald-200 text-emerald-700"}>
           {KIND_LABEL[link.kind]}
         </Badge>
         <Button variant="ghost" size="icon-sm" aria-label={`Remove ${link.person.displayName}`} onClick={() => onRemove(link)}>
@@ -97,7 +97,7 @@ export function FamilyPage() {
         <Card className="border-none shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <UserPlus className="size-4 text-rose-500" /> Invite your wali or mahram
+              <UserPlus className="size-4 text-brand-500" /> Invite your wali or mahram
             </CardTitle>
             <CardDescription>
               Create a code and share it privately. Your wali must register as <strong>Parent / Wali</strong>; a mahram registers as{" "}
@@ -111,7 +111,7 @@ export function FamilyPage() {
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button disabled={busy} onClick={() => void createInvite("WALI")} className="bg-rose-600 text-white hover:bg-rose-700">
+              <Button disabled={busy} onClick={() => void createInvite("WALI")} className="bg-brand-600 text-white hover:bg-brand-700">
                 Create wali invite
               </Button>
               <Button disabled={busy} variant="outline" onClick={() => void createInvite("MAHRAM")}>
@@ -163,7 +163,7 @@ export function FamilyPage() {
         <Card className="border-none shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <KeyRound className="size-4 text-rose-500" /> Enter an invite code
+              <KeyRound className="size-4 text-brand-500" /> Enter an invite code
             </CardTitle>
             <CardDescription>Your family member creates this code on their Family page.</CardDescription>
           </CardHeader>
@@ -181,7 +181,7 @@ export function FamilyPage() {
                   className="font-mono tracking-widest"
                 />
               </div>
-              <Button type="submit" disabled={busy || code.trim().length < 8} className="bg-rose-600 text-white hover:bg-rose-700">
+              <Button type="submit" disabled={busy || code.trim().length < 8} className="bg-brand-600 text-white hover:bg-brand-700">
                 Link family member
               </Button>
             </form>
@@ -193,7 +193,7 @@ export function FamilyPage() {
         <Card className="border-none shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Users className="size-4 text-rose-500" /> Your guardians
+              <Users className="size-4 text-brand-500" /> Your guardians
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -214,7 +214,7 @@ export function FamilyPage() {
         <Card className="border-none shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Users className="size-4 text-rose-500" /> Family members you look after
+              <Users className="size-4 text-brand-500" /> Family members you look after
             </CardTitle>
           </CardHeader>
           <CardContent>

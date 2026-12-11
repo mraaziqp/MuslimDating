@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "./ui-variants.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/fraunces";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -46,33 +47,62 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+
+    /*
+     * NikahPath palette. brand = deep forest/emerald (primary actions, identity);
+     * gold = small highlights only; cream = warm surfaces. Tailwind's rose remains
+     * available as a muted secondary accent, red is reserved for danger.
+     */
+    --color-brand-50: #eef7f1;
+    --color-brand-100: #d6ecdf;
+    --color-brand-200: #afd9c0;
+    --color-brand-300: #7dbd98;
+    --color-brand-400: #4c9d72;
+    --color-brand-500: #2d8158;
+    --color-brand-600: #1f6b48;
+    --color-brand-700: #18573b;
+    --color-brand-800: #144631;
+    --color-brand-900: #103a29;
+    --color-brand-950: #082117;
+    --color-gold-50: #fbf7ec;
+    --color-gold-100: #f5ecd0;
+    --color-gold-200: #ebd8a2;
+    --color-gold-300: #ddbf6e;
+    --color-gold-400: #c9a34b;
+    --color-gold-500: #ad8735;
+    --color-gold-600: #8c6b2a;
+    --color-gold-700: #6b5121;
+    --color-cream-50: #fdfbf6;
+    --color-cream-100: #f8f4ea;
+    --color-cream-200: #efe8d7;
+    --font-display: 'Fraunces Variable', Georgia, serif;
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --background: #fdfbf6;
+    --foreground: oklch(0.21 0.01 160);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --primary: #18573b;
+    --primary-foreground: #fdfbf6;
+    --secondary: #f3efe4;
+    --secondary-foreground: #143d2b;
+    --muted: #f3efe4;
+    --muted-foreground: oklch(0.5 0.01 160);
+    --accent: #eef7f1;
+    --accent-foreground: #18573b;
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
+    --border: #e7e1d2;
+    --input: #ddd6c4;
+    --ring: #4c9d72;
+    --chart-1: #2d8158;
+    --chart-2: #c9a34b;
+    --chart-3: #7dbd98;
+    --chart-4: #b4655f;
+    --chart-5: #144631;
+    --radius: 0.75rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);

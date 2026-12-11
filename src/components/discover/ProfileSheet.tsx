@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bookmark, BookmarkCheck, CheckCircle2, Flag, Heart, Lock, MapPin, ShieldCheck, StickyNote, Users, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, Ban, CheckCircle2, Flag, Heart, Lock, MapPin, ShieldCheck, StickyNote, Users, X } from "lucide-react";
 import type { Compatibility } from "../../lib/compatibility";
 import type { DiscoverProfile } from "../../lib/contracts";
 import { ProfileDetails } from "../shared/ProfileDetails";
@@ -19,6 +19,8 @@ interface ProfileSheetProps {
   /** Present for members who can keep a shortlist; called with the edited text when the note box loses focus. */
   onSaveNote?: (profile: DiscoverProfile, text: string) => void;
   onReport: (profile: DiscoverProfile) => void;
+  /** Absent for viewers who cannot block (administrators previewing discovery). */
+  onBlock?: (profile: DiscoverProfile) => void;
   /** Why a request cannot be sent right now, if it cannot. */
   blockedReason: string | null;
   busy: boolean;
@@ -57,6 +59,7 @@ export function ProfileSheet({
   onToggleSave,
   onSaveNote,
   onReport,
+  onBlock,
   blockedReason,
   busy,
 }: ProfileSheetProps) {
@@ -140,13 +143,24 @@ export function ProfileSheet({
               )}
             </section>
 
-            <button
-              type="button"
-              onClick={() => onReport(profile)}
-              className="mx-auto flex h-9 items-center gap-1.5 rounded-full px-3 text-xs text-slate-400 hover:bg-slate-50 hover:text-slate-600"
-            >
-              <Flag className="size-3.5" /> Report this profile
-            </button>
+            <div className="flex items-center justify-center gap-1">
+              <button
+                type="button"
+                onClick={() => onReport(profile)}
+                className="flex h-9 items-center gap-1.5 rounded-full px-3 text-xs text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+              >
+                <Flag className="size-3.5" /> Report
+              </button>
+              {onBlock && (
+                <button
+                  type="button"
+                  onClick={() => onBlock(profile)}
+                  className="flex h-9 items-center gap-1.5 rounded-full px-3 text-xs text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+                >
+                  <Ban className="size-3.5" /> Block
+                </button>
+              )}
+            </div>
 
             {blockedReason && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{blockedReason}</p>}
           </div>
@@ -169,7 +183,7 @@ export function ProfileSheet({
               </Button>
             )}
             <Button
-              className="h-11 min-w-0 flex-1 shrink rounded-xl bg-rose-600 px-4 font-semibold text-white hover:bg-rose-700"
+              className="h-11 min-w-0 flex-1 shrink rounded-xl bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700"
               disabled={busy || blockedReason !== null}
               onClick={() => onInterested(profile)}
             >

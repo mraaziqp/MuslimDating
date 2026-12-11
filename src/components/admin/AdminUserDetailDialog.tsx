@@ -67,7 +67,7 @@ function DetailBody({ userId, onManage, onViewConversation }: Omit<AdminUserDeta
             {profile.phone && ` · ${profile.phone}`}
           </p>
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <Badge variant="secondary" className="bg-rose-100 text-rose-700">
+            <Badge variant="secondary" className="bg-brand-100 text-brand-700">
               {ROLE_LABELS[profile.role]}
             </Badge>
             <AccountStatusBadge status={profile.accountStatus} />

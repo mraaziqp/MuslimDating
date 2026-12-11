@@ -26,7 +26,7 @@ export function ReadinessHubPage() {
               key={module.id}
               className={cn(
                 "flex flex-col gap-4 rounded-2xl border bg-white p-5 shadow-sm sm:flex-row sm:items-center",
-                module.required && !done ? "border-rose-200 ring-2 ring-rose-500/10" : "border-slate-100",
+                module.required && !done ? "border-brand-200 ring-2 ring-brand-500/10" : "border-slate-100",
               )}
             >
               <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-slate-100">
@@ -36,7 +36,7 @@ export function ReadinessHubPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-semibold text-slate-900">{module.title}</h2>
                   {module.required && (
-                    <Badge variant="secondary" className="bg-rose-100 text-rose-700">
+                    <Badge variant="secondary" className="bg-brand-100 text-brand-700">
                       Required
                     </Badge>
                   )}
@@ -57,7 +57,7 @@ export function ReadinessHubPage() {
               ) : (
                 <Link
                   to={`/readiness/${module.id}`}
-                  className={cn(buttonVariants(), module.required ? "bg-rose-600 text-white hover:bg-rose-700" : "bg-slate-800 text-white hover:bg-slate-900")}
+                  className={cn(buttonVariants(), module.required ? "bg-brand-600 text-white hover:bg-brand-700" : "bg-slate-800 text-white hover:bg-slate-900")}
                 >
                   Start module
                 </Link>

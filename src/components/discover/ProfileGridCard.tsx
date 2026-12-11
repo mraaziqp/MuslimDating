@@ -36,7 +36,7 @@ export function ProfileGridCard({
       <button
         type="button"
         onClick={() => onOpen(profile)}
-        className="group relative block h-44 w-full text-left outline-none focus-visible:ring-3 focus-visible:ring-rose-400/60 focus-visible:ring-inset"
+        className="group relative block h-44 w-full text-left outline-none focus-visible:ring-3 focus-visible:ring-brand-400/60 focus-visible:ring-inset"
         aria-label={`View ${profile.displayName}'s full profile`}
       >
         <ProfileVisual profile={profile} className="absolute inset-0" />
@@ -119,7 +119,7 @@ export function ProfileGridCard({
             </Button>
           )}
           <Button
-            className="h-10 flex-1 rounded-xl bg-rose-600 font-semibold text-white hover:bg-rose-700"
+            className="h-10 flex-1 rounded-xl bg-brand-600 font-semibold text-white hover:bg-brand-700"
             disabled={requestDisabled || busy}
             onClick={() => onInterested(profile)}
           >

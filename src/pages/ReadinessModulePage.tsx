@@ -49,7 +49,7 @@ export function ReadinessModulePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 sm:space-y-8">
-      <Link to="/readiness" className="-ml-2 inline-flex h-10 items-center gap-1 rounded-full px-2 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-rose-600">
+      <Link to="/readiness" className="-ml-2 inline-flex h-10 items-center gap-1 rounded-full px-2 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-brand-600">
         <ArrowLeft className="size-4" /> Readiness Hub
       </Link>
 
@@ -91,7 +91,7 @@ export function ReadinessModulePage() {
                 key={option}
                 className={cn(
                   "flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm",
-                  answers[qi] === oi ? "border-rose-300 bg-rose-50" : "border-slate-100 hover:bg-slate-50",
+                  answers[qi] === oi ? "border-brand-300 bg-brand-50" : "border-slate-100 hover:bg-slate-50",
                 )}
               >
                 <input
@@ -102,7 +102,7 @@ export function ReadinessModulePage() {
                     setResult(null);
                     setAnswers((prev) => prev.map((a, i) => (i === qi ? oi : a)));
                   }}
-                  className="mt-0.5 accent-rose-600"
+                  className="mt-0.5 accent-brand-600"
                 />
                 {option}
               </label>
@@ -116,7 +116,7 @@ export function ReadinessModulePage() {
           </p>
         )}
 
-        <Button type="submit" disabled={!allAnswered || submitting} className="h-11 w-full bg-rose-600 text-base text-white hover:bg-rose-700">
+        <Button type="submit" disabled={!allAnswered || submitting} className="h-11 w-full bg-brand-600 text-base text-white hover:bg-brand-700">
           {submitting ? "Checking…" : "Submit answers"}
         </Button>
       </form>

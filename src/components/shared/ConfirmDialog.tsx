@@ -32,6 +32,8 @@ export function ConfirmDialog({
     try {
       await onConfirm();
       onOpenChange(false);
+    } catch {
+      // The caller reports the failure (usually a toast); the dialog stays open so the member can retry.
     } finally {
       setBusy(false);
     }
@@ -51,7 +53,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}
-            className={destructive ? undefined : "bg-rose-600 text-white hover:bg-rose-700"}
+            className={destructive ? undefined : "bg-brand-600 text-white hover:bg-brand-700"}
             disabled={busy || confirmDisabled}
             onClick={confirm}
           >

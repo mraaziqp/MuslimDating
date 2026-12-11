@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  Ban,
   Clock,
   Eye,
   EyeOff,
@@ -20,6 +21,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
 import { ErrorState, PageLoader } from "../components/shared/PageState";
 import { ProtectedPhoto } from "../components/shared/ProtectedPhoto";
+import { BlockDialog } from "../components/shared/BlockDialog";
 import { ReportDialog } from "../components/shared/ReportDialog";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -61,7 +63,9 @@ export function ChatRoomPage() {
   const [ending, setEnding] = useState(false);
   const [endReason, setEndReason] = useState("");
   const [reporting, setReporting] = useState(false);
+  const [blocking, setBlocking] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
   const bottomRef = useRef<HTMLDivElement>(null);
   const messageCount = chat.data?.messages.length ?? 0;
 
@@ -257,9 +261,22 @@ export function ChatRoomPage() {
                     setMenuOpen(false);
                     setReporting(true);
                   }}
-                  className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-rose-700 hover:bg-rose-50"
+                  className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-red-700 hover:bg-red-50"
                 >
                   <Flag className="size-4" /> Report {other.displayName}
+                </button>
+              )}
+              {!isMahram && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setBlocking(true);
+                  }}
+                  className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-red-700 hover:bg-red-50"
+                >
+                  <Ban className="size-4" /> Block {other.displayName}
                 </button>
               )}
             </div>
@@ -283,7 +300,7 @@ export function ChatRoomPage() {
             variant="outline"
             className={cn(
               "font-medium shrink-0",
-              daysLeft <= 1 ? "border-rose-300 bg-rose-50 text-rose-700" : "border-amber-200 bg-white text-amber-800",
+              daysLeft <= 1 ? "border-brand-300 bg-brand-50 text-brand-700" : "border-amber-200 bg-white text-amber-800",
             )}
           >
             {daysLeft === 0 ? "Closes today if no replies" : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left to reply`}
@@ -310,7 +327,7 @@ export function ChatRoomPage() {
             <span className="truncate sm:hidden">Family lounge</span>
             <span className="hidden sm:inline">Family &amp; Wali Lounge</span>
             {chat.data.unread.FAMILY > 0 && (
-              <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
+              <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
                 {chat.data.unread.FAMILY}
                 <span className="sr-only"> unread</span>
               </span>
@@ -325,7 +342,7 @@ export function ChatRoomPage() {
             className={cn(
               "flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition-all sm:gap-2 sm:text-sm",
               channel === "DIRECT"
-                ? "bg-white text-rose-700 shadow-xs"
+                ? "bg-white text-brand-700 shadow-xs"
                 : "text-slate-600 hover:text-slate-900",
             )}
           >
@@ -333,7 +350,7 @@ export function ChatRoomPage() {
             <span className="truncate sm:hidden">Direct chat</span>
             <span className="hidden sm:inline">Personal Suitor Chat</span>
             {chat.data.unread.DIRECT > 0 && (
-              <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
+              <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
                 {chat.data.unread.DIRECT}
                 <span className="sr-only"> unread</span>
               </span>
@@ -359,8 +376,8 @@ export function ChatRoomPage() {
             </div>
           ) : (
             <div>
-              <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-rose-800 uppercase tracking-wide">
-                <Lock className="size-3.5 text-rose-600" />
+              <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-brand-800 uppercase tracking-wide">
+                <Lock className="size-3.5 text-brand-600" />
                 Personal Suitor Chat
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
@@ -387,9 +404,9 @@ export function ChatRoomPage() {
                     key={prompt}
                     type="button"
                     onClick={() => setText(prompt)}
-                    className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                    className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
                   >
-                    <Sparkles className="mr-1 inline size-3 text-rose-500" />
+                    <Sparkles className="mr-1 inline size-3 text-brand-500" />
                     &ldquo;{prompt}&rdquo;
                   </button>
                 ))}
@@ -416,7 +433,7 @@ export function ChatRoomPage() {
                   <div
                     className={cn(
                       "max-w-[85%] rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed break-words whitespace-pre-wrap shadow-xs sm:max-w-[75%] sm:px-4 sm:text-sm",
-                      mine && "rounded-tr-none bg-rose-600 text-white",
+                      mine && "rounded-tr-none bg-brand-600 text-white",
                       !mine && !mahram && "rounded-tl-none bg-white text-slate-900 border border-slate-100",
                       mahram && "rounded-tl-none border border-emerald-200 bg-emerald-50 text-emerald-950 font-medium",
                     )}
@@ -457,7 +474,7 @@ export function ChatRoomPage() {
           <Button
             type="submit"
             disabled={sending || switching || !text.trim()}
-            className="h-11 w-12 shrink-0 rounded-xl bg-rose-600 text-white hover:bg-rose-700 sm:w-14"
+            className="h-11 w-12 shrink-0 rounded-xl bg-brand-600 text-white hover:bg-brand-700 sm:w-14"
           >
             <Send className="size-4" />
             <span className="sr-only">Send</span>
@@ -499,6 +516,19 @@ export function ChatRoomPage() {
           name={other.displayName}
           open={reporting}
           onOpenChange={setReporting}
+          onBlocked={() => navigate("/chats", { replace: true })}
+        />
+      )}
+      {!isMahram && (
+        <BlockDialog
+          userId={other.id}
+          name={other.displayName}
+          open={blocking}
+          onOpenChange={setBlocking}
+          onBlocked={() => {
+            announceActivityChanged();
+            navigate("/chats", { replace: true });
+          }}
         />
       )}
     </div>

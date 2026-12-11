@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Compass, Heart, LayoutDashboard, LogOut, MessageSquare, Send, Shield, Users } from "lucide-react";
+import { BookOpen, Compass, Heart, LayoutDashboard, LogOut, MessageSquare, Send, Settings, Shield, Users } from "lucide-react";
 import { motion } from "motion/react";
 import { useAuth } from "../../context/AuthContext";
 import { usePolling } from "../../hooks/useAsync";
@@ -59,7 +59,7 @@ function CountBadge({ count, className }: { count: number; className?: string })
   return (
     <span
       className={cn(
-        "flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] leading-none font-bold text-white",
+        "flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] leading-none font-bold text-white",
         className,
       )}
     >
@@ -138,8 +138,8 @@ export function Navbar() {
       >
         <div className="mx-auto flex h-(--nav-h) max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link to={home} className="flex h-10 items-center gap-2">
-            <Heart className="size-6 fill-rose-600 text-rose-600 sm:size-7" aria-hidden />
-            <span className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">NikahPath</span>
+            <Heart className="size-6 fill-brand-600 text-brand-600 sm:size-7" aria-hidden />
+            <span className="font-display text-xl font-semibold tracking-tight text-brand-900 sm:text-2xl">NikahPath</span>
           </Link>
 
           <div className="hidden items-center gap-1 lg:flex">
@@ -149,7 +149,7 @@ export function Navbar() {
                 to={item.to}
                 className={cn(
                   "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors [&_svg]:size-4",
-                  isItemActive(item, pathname) ? "bg-rose-50 text-rose-700" : "text-slate-600 hover:text-rose-600",
+                  isItemActive(item, pathname) ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:text-brand-600",
                 )}
               >
                 {item.icon}
@@ -168,13 +168,13 @@ export function Navbar() {
                     className={({ isActive }) =>
                       cn(
                         "flex items-center gap-2 rounded-full p-1 text-sm transition-colors hover:bg-slate-100 sm:pr-3",
-                        isActive && "bg-rose-50 ring-2 ring-rose-200",
+                        isActive && "bg-brand-50 ring-2 ring-brand-200",
                       )
                     }
                     title={ROLE_LABELS[user.role]}
                     aria-label="Your profile"
                   >
-                    <span className="flex size-9 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-rose-700 sm:size-8">
+                    <span className="flex size-9 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 sm:size-8">
                       {initials(user.displayName ?? user.email)}
                     </span>
                     <span className="hidden max-w-32 truncate font-medium text-slate-700 sm:inline">
@@ -182,12 +182,25 @@ export function Navbar() {
                     </span>
                   </NavLink>
                 )}
+                <NavLink
+                  to="/settings"
+                  aria-label="Account and privacy settings"
+                  title="Account & privacy"
+                  className={({ isActive }) =>
+                    cn(
+                      buttonVariants({ variant: "ghost", size: "icon" }),
+                      isActive ? "bg-brand-50 text-brand-700" : "text-slate-600",
+                    )
+                  }
+                >
+                  <Settings className="size-5" />
+                </NavLink>
                 <Button variant="ghost" size="icon" onClick={() => void handleLogout()} aria-label="Sign out" title="Sign out">
                   <LogOut className="size-5 text-slate-600" />
                 </Button>
               </>
             ) : (
-              <Link to="/onboarding" className={cn(buttonVariants(), "bg-rose-600 px-4 text-white hover:bg-rose-700")}>
+              <Link to="/onboarding" className={cn(buttonVariants(), "bg-brand-600 px-4 text-white hover:bg-brand-700")}>
                 Get Started
               </Link>
             )}
@@ -212,14 +225,14 @@ export function Navbar() {
                   to={item.to}
                   className={cn(
                     "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors active:scale-95 [&_svg]:size-5",
-                    active ? "text-rose-600" : "text-slate-500",
+                    active ? "text-brand-600" : "text-slate-500",
                   )}
                 >
                   <span className="relative flex h-7 w-14 items-center justify-center">
                     {active && (
                       <motion.span
                         layoutId="tabbar-indicator"
-                        className="absolute inset-0 rounded-full bg-rose-100/80"
+                        className="absolute inset-0 rounded-full bg-brand-100/80"
                         transition={{ type: "spring", stiffness: 480, damping: 36 }}
                       />
                     )}

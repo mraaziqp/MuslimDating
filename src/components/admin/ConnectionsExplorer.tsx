@@ -19,7 +19,7 @@ const PAGE_SIZE = 25;
 
 const ROLE_TONE: Record<AdminTranscriptMessage["senderRole"], string> = {
   SENDER: "bg-white border-slate-200",
-  RECEIVER: "bg-rose-50 border-rose-100",
+  RECEIVER: "bg-brand-50 border-brand-100",
   MAHRAM: "bg-emerald-50 border-emerald-200",
   OTHER: "bg-slate-50 border-slate-200",
 };
