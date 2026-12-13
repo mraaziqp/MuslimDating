@@ -1,10 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   BadgeCheck,
   Download,
   FileText,
   KeyRound,
+  LifeBuoy,
   LogOut,
   MailWarning,
   ShieldBan,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
+import { Section } from "../components/shared/Section";
 import { EmptyState, ErrorState, PageHeader, PageLoader } from "../components/shared/PageState";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -24,23 +26,6 @@ import { CURRENT_TERMS_VERSION } from "../lib/constants";
 import type { SelfUser } from "../lib/contracts";
 import { timeAgo } from "../lib/format";
 
-function Section({ icon, title, description, children }: { icon: ReactNode; title: string; description?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="rounded-3xl border border-cream-200 bg-white p-5 sm:p-6">
-      <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 [&_svg]:size-5">
-          {icon}
-        </div>
-        <div className="min-w-0 flex-1 space-y-1">
-          <h2 className="font-semibold text-slate-900">{title}</h2>
-          {description && <div className="text-sm text-slate-500">{description}</div>}
-        </div>
-      </div>
-      <div className="mt-4 space-y-3">{children}</div>
-    </section>
-  );
-}
-
 export function SettingsPage() {
   const { user } = useAuth();
   if (!user) return <PageLoader />;
@@ -51,6 +36,15 @@ export function SettingsPage() {
       {user.hasPassword && <PasswordSection />}
       <SessionsSection />
       {(user.role === "SOLO" || user.role === "DEPENDENT") && user.onboardingCompleted && <BlockedSection />}
+      <Section
+        icon={<LifeBuoy />}
+        title="Safety Centre"
+        description="Safety advice, your reports, and how to contact our team or appeal a decision."
+      >
+        <Link to="/safety" className="text-sm font-medium text-brand-700 hover:underline">
+          Open the Safety Centre
+        </Link>
+      </Section>
       <TermsSection user={user} />
       <DataSection />
       {user.role !== "ADMIN" && <DeleteSection user={user} />}

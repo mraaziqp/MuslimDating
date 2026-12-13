@@ -8,6 +8,7 @@ import {
   EyeOff,
   Flag,
   Lock,
+  LifeBuoy,
   LogOut,
   MessageSquare,
   MoreVertical,
@@ -62,7 +63,10 @@ export function ChatRoomPage() {
   const [sending, setSending] = useState(false);
   const [ending, setEnding] = useState(false);
   const [endReason, setEndReason] = useState("");
-  const [reporting, setReporting] = useState(false);
+  /** Who is being reported, and optionally which of their messages. */
+  const [reportTarget, setReportTarget] = useState<
+    { id: string; name: string; message?: { id: string; text: string } } | null
+  >(null);
   const [blocking, setBlocking] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -259,7 +263,7 @@ export function ChatRoomPage() {
                   role="menuitem"
                   onClick={() => {
                     setMenuOpen(false);
-                    setReporting(true);
+                    setReportTarget({ id: other.id, name: other.displayName });
                   }}
                   className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-red-700 hover:bg-red-50"
                 >
@@ -279,6 +283,13 @@ export function ChatRoomPage() {
                   <Ban className="size-4" /> Block {other.displayName}
                 </button>
               )}
+              <Link
+                to="/safety"
+                role="menuitem"
+                className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <LifeBuoy className="size-4 text-slate-500" /> Safety Centre
+              </Link>
             </div>
           </>
         )}
@@ -440,9 +451,28 @@ export function ChatRoomPage() {
                   >
                     {message.text}
                   </div>
-                  <time className="mt-0.5 px-1 text-[10px] text-slate-400" dateTime={message.createdAt}>
-                    {format(new Date(message.createdAt), "d MMM, HH:mm")}
-                  </time>
+                  <div className="mt-0.5 flex items-center gap-1 px-1">
+                    <time className="text-[10px] text-slate-400" dateTime={message.createdAt}>
+                      {format(new Date(message.createdAt), "d MMM, HH:mm")}
+                    </time>
+                    {!mine && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReportTarget({
+                            id: message.senderId,
+                            name: message.senderName,
+                            message: { id: message.id, text: message.text },
+                          })
+                        }
+                        className="-my-2 flex size-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-red-50 hover:text-red-600 focus-visible:text-red-600"
+                        aria-label={`Report this message from ${message.senderName}`}
+                        title="Report message"
+                      >
+                        <Flag className="size-3" />
+                      </button>
+                    )}
+                  </div>
                 </li>
               );
             })}
@@ -510,12 +540,18 @@ export function ChatRoomPage() {
       </ConfirmDialog>
 
       {/* Report Dialog */}
-      {!isMahram && (
+      {reportTarget && (
         <ReportDialog
-          userId={other.id}
-          name={other.displayName}
-          open={reporting}
-          onOpenChange={setReporting}
+          key={reportTarget.message?.id ?? reportTarget.id}
+          userId={reportTarget.id}
+          name={reportTarget.name}
+          message={reportTarget.message}
+          // Blocking is for members looking for a spouse; a mahram reports and the team acts.
+          allowBlock={!isMahram && reportTarget.id === other.id}
+          open
+          onOpenChange={(open) => {
+            if (!open) setReportTarget(null);
+          }}
           onBlocked={() => navigate("/chats", { replace: true })}
         />
       )}

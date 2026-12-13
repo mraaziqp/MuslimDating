@@ -102,7 +102,66 @@ export const AUDIT_ACTIONS = [
   "TERMS_ACCEPTED",
   "DATA_EXPORTED",
   "ACCOUNT_DELETED",
+  "SAFETY_CASE_OPENED",
+  "SAFETY_CASE_RESOLVED",
 ] as const;
+
+// ─── Safety Centre ────────────────────────────────────────────────────────────
+
+export const REPORT_CATEGORIES = [
+  "HARASSMENT",
+  "INAPPROPRIATE_CONTENT",
+  "IMPERSONATION",
+  "SCAM",
+  "SPAM",
+  "MISREPRESENTATION",
+  "UNDERAGE",
+  "SAFETY_THREAT",
+  "OTHER",
+] as const;
+export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
+
+export const REPORT_SEVERITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
+export type ReportSeverity = (typeof REPORT_SEVERITIES)[number];
+
+export const REPORT_CATEGORY_INFO: Record<ReportCategory, { label: string; hint: string; severity: ReportSeverity }> = {
+  SAFETY_THREAT: { label: "Threat or danger", hint: "Threats, intimidation, or you feel unsafe", severity: "CRITICAL" },
+  UNDERAGE: { label: "May be under 18", hint: "The member appears to be a minor", severity: "CRITICAL" },
+  HARASSMENT: { label: "Harassment", hint: "Pressure, insults, unwanted contact", severity: "HIGH" },
+  SCAM: { label: "Money or scam", hint: "Asks for money, gifts, crypto or bank details", severity: "HIGH" },
+  IMPERSONATION: { label: "Fake profile", hint: "Uses someone else's photo or identity", severity: "HIGH" },
+  INAPPROPRIATE_CONTENT: { label: "Inappropriate content", hint: "Immodest, explicit or offensive messages", severity: "MEDIUM" },
+  MISREPRESENTATION: { label: "Not honest", hint: "Already married, not seeking marriage, false details", severity: "MEDIUM" },
+  SPAM: { label: "Spam or advertising", hint: "Promotions, links, other services", severity: "LOW" },
+  OTHER: { label: "Something else", hint: "Anything else our team should know", severity: "MEDIUM" },
+};
+
+export const SAFETY_CASE_SUBJECTS = [
+  "ACCOUNT_SUSPENDED",
+  "ACCOUNT_BANNED",
+  "PHOTO_REMOVED",
+  "ROLE_CHANGED",
+  "SAFETY_CONCERN",
+  "ACCOUNT_HELP",
+  "TECHNICAL",
+  "OTHER",
+] as const;
+export type SafetyCaseSubject = (typeof SAFETY_CASE_SUBJECTS)[number];
+
+/** Which subjects belong to which kind of case. */
+export const APPEAL_SUBJECTS = ["ACCOUNT_SUSPENDED", "ACCOUNT_BANNED", "PHOTO_REMOVED", "ROLE_CHANGED", "OTHER"] as const;
+export const HELP_SUBJECTS = ["SAFETY_CONCERN", "ACCOUNT_HELP", "TECHNICAL", "OTHER"] as const;
+
+export const SAFETY_CASE_SUBJECT_LABELS: Record<SafetyCaseSubject, string> = {
+  ACCOUNT_SUSPENDED: "My account was suspended",
+  ACCOUNT_BANNED: "My account was banned",
+  PHOTO_REMOVED: "My photo was removed",
+  ROLE_CHANGED: "My role was changed",
+  SAFETY_CONCERN: "I'm worried about my safety",
+  ACCOUNT_HELP: "Help with my account",
+  TECHNICAL: "Something isn't working",
+  OTHER: "Something else",
+};
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export const CONNECTION_STATUSES = [

@@ -1,5 +1,9 @@
 import type {
   BlockedMember,
+  CreateSafetyCaseInput,
+  ResolveSafetyCaseInput,
+  SafetyCaseView,
+  SafetyOverview,
   ChangePasswordInput,
   DeleteAccountInput,
   ResetPasswordInput,
@@ -221,6 +225,19 @@ export const api = {
 
   report: (input: ReportInput) => request<{ id: string }>("POST", "/api/reports", input),
 
+  safetyOverview: () => request<SafetyOverview>("GET", "/api/safety"),
+  openSafetyCase: (input: CreateSafetyCaseInput) => request<SafetyCaseView>("POST", "/api/safety/cases", input),
+  /** For suspended/banned members: `token` is the appeal, session or Google token kept at sign-in. */
+  restrictedStatus: (token: string) =>
+    request<{ accountStatus: "ACTIVE" | "SUSPENDED" | "BANNED"; suspendedUntil: string | null; appeals: SafetyCaseView[] }>(
+      "GET",
+      "/api/appeals/restricted",
+      undefined,
+      { token },
+    ),
+  restrictedAppeal: (token: string, message: string) =>
+    request<SafetyCaseView>("POST", "/api/appeals/restricted", { message }, { token }),
+
   admin: {
     metrics: () => request<SystemMetrics>("GET", "/api/admin/metrics"),
     moderation: () => request<ModerationQueue>("GET", "/api/admin/moderation"),
@@ -236,6 +253,8 @@ export const api = {
     transcript: (id: string) => request<AdminTranscript>("GET", `/api/admin/connections/${id}/transcript`),
     updateReport: (id: string, input: ReportUpdateInput) =>
       request<{ id: string }>("PATCH", `/api/admin/reports/${id}`, input),
+    resolveSafetyCase: (id: string, input: ResolveSafetyCaseInput) =>
+      request<SafetyCaseView>("POST", `/api/admin/safety-cases/${id}/resolve`, input),
     auditLogs: (query: Partial<AuditQuery>) =>
       request<Paginated<AuditLogView>>("GET", `/api/admin/audit-logs${queryString({ ...query })}`),
     runCleanup: () =>

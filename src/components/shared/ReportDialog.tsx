@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "../../lib/api";
+import { REPORT_CATEGORIES, REPORT_CATEGORY_INFO, type ReportCategory } from "../../lib/constants";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Label } from "../ui/label";
+import { NativeSelect } from "../ui/native-select";
 import { Textarea } from "../ui/textarea";
 
 interface ReportDialogProps {
@@ -15,20 +17,35 @@ interface ReportDialogProps {
   onReported?: () => void;
   /** Called when the member also chose to block (after the block succeeded). */
   onBlocked?: () => void;
+  /** A specific message being reported; a copy is kept with the report as evidence. */
+  message?: { id: string; text: string };
+  /** Offer "also block" (default true). */
+  allowBlock?: boolean;
 }
 
-export function ReportDialog({ userId, name, open, onOpenChange, onReported, onBlocked }: ReportDialogProps) {
+export function ReportDialog({
+  userId,
+  name,
+  open,
+  onOpenChange,
+  onReported,
+  onBlocked,
+  message,
+  allowBlock = true,
+}: ReportDialogProps) {
+  const [category, setCategory] = useState<ReportCategory | "">("");
   const [reason, setReason] = useState("");
-  const [alsoBlock, setAlsoBlock] = useState(true);
+  const [alsoBlock, setAlsoBlock] = useState(allowBlock);
   const [submitting, setSubmitting] = useState(false);
-  const valid = reason.trim().length >= 10;
+  const valid = category !== "" && reason.trim().length >= 10;
 
   const submit = async () => {
     setSubmitting(true);
     try {
-      await api.report({ reportedId: userId, reason: reason.trim() });
+      if (category === "") return;
+      await api.report({ reportedId: userId, category, reason: reason.trim(), messageId: message?.id });
       let blocked = false;
-      if (alsoBlock) {
+      if (allowBlock && alsoBlock) {
         try {
           await api.setBlocked(userId, true);
           blocked = true;
@@ -43,6 +60,7 @@ export function ReportDialog({ userId, name, open, onOpenChange, onReported, onB
       );
       if (blocked) onBlocked?.();
       setReason("");
+      setCategory("");
       onReported?.();
       onOpenChange(false);
     } catch (err) {
@@ -56,13 +74,37 @@ export function ReportDialog({ userId, name, open, onOpenChange, onReported, onB
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Report {name}</DialogTitle>
+          <DialogTitle>{message ? "Report this message" : `Report ${name}`}</DialogTitle>
           <DialogDescription>
-            Reports are confidential. {name} won't be told who reported them, and they will no longer appear in your matches.
+            Reports are confidential: {name} won't be told who reported them. If you are in danger, call 10111 or 112
+            first.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Label htmlFor="report-reason">What happened?</Label>
+          {message && (
+            <blockquote className="max-h-28 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm whitespace-pre-wrap text-slate-700">
+              {message.text}
+            </blockquote>
+          )}
+          <Label htmlFor="report-category">What kind of problem is it?</Label>
+          <NativeSelect
+            id="report-category"
+            value={category}
+            onChange={(e) => setCategory(REPORT_CATEGORIES.find((c) => c === e.target.value) ?? "")}
+          >
+            <option value="" disabled>
+              Choose one…
+            </option>
+            {REPORT_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {REPORT_CATEGORY_INFO[c].label}
+              </option>
+            ))}
+          </NativeSelect>
+          {category !== "" && <p className="text-xs text-slate-500">{REPORT_CATEGORY_INFO[category].hint}</p>}
+          <Label htmlFor="report-reason" className="pt-1">
+            What happened?
+          </Label>
           <Textarea
             id="report-reason"
             rows={4}
@@ -71,15 +113,17 @@ export function ReportDialog({ userId, name, open, onOpenChange, onReported, onB
             onChange={(e) => setReason(e.target.value)}
             placeholder="Describe the behaviour (at least 10 characters)…"
           />
-          <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-sm text-slate-600">
-            <input
-              type="checkbox"
-              checked={alsoBlock}
-              onChange={(e) => setAlsoBlock(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-brand-700"
-            />
-            <span>Also block {name}. You won't see each other and any open request or chat closes.</span>
-          </label>
+          {allowBlock && (
+            <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={alsoBlock}
+                onChange={(e) => setAlsoBlock(e.target.checked)}
+                className="mt-0.5 size-4 shrink-0 accent-brand-700"
+              />
+              <span>Also block {name}. You won't see each other and any open request or chat closes.</span>
+            </label>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

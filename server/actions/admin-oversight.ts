@@ -20,7 +20,7 @@ import type { Database } from "../db.js";
 import { errors } from "../http.js";
 import { toSelfUser } from "../presenters.js";
 import { escapeLike } from "../rows.js";
-import { listAuditLogs, selectAdminRows } from "./admin.js";
+import { listAuditLogs, presentReport, selectAdminRows } from "./admin.js";
 import { userHasPhoto } from "./users.js";
 
 const senderUser = alias(users, "sender_user");
@@ -160,26 +160,23 @@ export async function getUserDetail(db: Database, userId: string): Promise<Admin
   ];
 
   const reporter = alias(users, "reporter_user");
+  const reviewer = alias(users, "reviewer_user");
   const reportRows = await db
     .select({
       report: reports,
       reporter: { id: reporter.id, displayName: reporter.displayName, role: reporter.role, email: reporter.email },
+      reviewerName: reviewer.displayName,
     })
     .from(reports)
     .innerJoin(reporter, eq(reporter.id, reports.reporterId))
+    .leftJoin(reviewer, eq(reviewer.id, reports.resolvedBy))
     .where(eq(reports.reportedId, userId))
     .orderBy(desc(reports.createdAt))
     .limit(50);
 
-  const reportsAgainst: ReportRow[] = reportRows.map(({ report, reporter: from }) => ({
-    id: report.id,
-    reporter: person(from),
-    reported: { ...person(user), accountStatus: user.accountStatus },
-    reason: report.reason,
-    status: report.status,
-    resolutionNote: report.resolutionNote,
-    createdAt: report.createdAt.toISOString(),
-  }));
+  const reportsAgainst: ReportRow[] = reportRows.map(({ report, reporter: from, reviewerName }) =>
+    presentReport(report, from, user, reviewerName),
+  );
 
   const [filed] = await db.select({ n: count() }).from(reports).where(eq(reports.reporterId, userId));
   const involved = or(

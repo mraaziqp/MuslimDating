@@ -24,7 +24,7 @@ A box is ticked only with evidence: a passing test, a verified browser run, or a
 | ✅ | Connection limits enforced under concurrency | Active-chat trigger; pending-cap trigger (`account-security.test.ts`) |
 | ☐ | Chat realtime + notifications reliable | Polling only; no notifications |
 | ✅ | Blocking works | `account-security.test.ts` + browser flow |
-| ◐ | Reporting & moderation operational | Works; categories/appeals/message reports open |
+| ✅ | Reporting & moderation operational | Categories, severity, message reports, Safety Centre, appeals (incl. banned accounts); needs a staffed rota |
 | ✅ | Account deletion works | `account-security.test.ts` (incl. interrupted-deletion recovery) |
 | ◐ | Privacy documentation available | Drafts at `/privacy`, `/terms`; legal review needed |
 | ✅ | Data migrations safe | 0006 additive + idempotent; ran on fresh DB in every test run |

@@ -8,6 +8,7 @@ unless marked ✅.
 | # | What | Where | Why / what breaks without it |
 |---|---|---|---|
 | 1 | **Run migration `0006_account_security_and_safety`** against Neon *before* deploying this branch. It is additive (new columns with defaults, new tables, a new trigger) plus one backfill marking Google accounts as email-verified. | `DATABASE_URL=… npm run db:migrate` (see DEPLOYMENT_RUNBOOK.md) | The new code reads `session_version`; without the column every authenticated request fails with `SCHEMA_OUT_OF_DATE`. |
+| 1b | **Run migration `0007_safety_centre`** in the same step (same command applies all pending migrations). Additive only: new nullable/defaulted columns on `reports`, a new `safety_cases` table. | as above | Reporting, the Safety Centre and the moderation queue fail with `SCHEMA_OUT_OF_DATE`. |
 | 2 | **Set `APP_URL`** = `https://muslim-dating.vercel.app` (or the final domain). | Vercel → Project → Settings → Environment Variables (Production) | Links in verification and reset emails. Falls back to the vercel.app address in production. |
 
 ## To switch on email (verification, password reset, security notices)
@@ -37,6 +38,9 @@ Until 3–4 are done, sign-up still works; no emails are sent and "Forgot passwo
 | 10 | Readiness module content (`src/lib/readiness.ts`) and any new lessons. | A qualified Islamic adviser |
 | 11 | ✅ Decided 13 Dec 2026: keep the Direct room, copy corrected. | — |
 | 12 | ✅ Decided 13 Dec 2026: percentage removed; plain-language shared points and "worth discussing" notes instead. | — |
+| 12b | Safety Centre emergency numbers (SAPS 10111, 112 from mobile) and safety tips (`src/pages/SafetyPage.tsx`). Consider adding a verified GBV / counselling helpline. | Owner |
+| 12c | **Decision:** should the platform automatically flag scam-like wording in private messages for moderators? Not built; would need disclosure in the privacy notice. | Owner (privacy) |
+| 12d | Staff a moderation rota: the queue now receives appeals and help requests, and members are told "we will reply here". | Owner |
 
 ## Assets and devices
 

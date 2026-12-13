@@ -42,7 +42,7 @@ export function PrivacyPage() {
         <li>Profile details you choose to give: name, age, gender, location, profession, education, height, nationality, languages, marital status, prayer frequency, dietary habits, a short bio and one photo.</li>
         <li>Family links you create with a wali or mahram, connection requests and their approvals, and the messages you send.</li>
         <li>Private lists: profiles you save (with optional notes), pass on or block. The other member is never told.</li>
-        <li>Security records: sign-in activity, reports you make or that are made about you, and an audit log of important account actions.</li>
+        <li>Security records: sign-in activity, reports you make or that are made about you (including a copy of any message that was reported), appeals and help requests, and an audit log of important account actions.</li>
       </ul>
 
       <h2>Sensitive information</h2>
@@ -132,8 +132,8 @@ export function TermsPage() {
       <h2>Safety and moderation</h2>
       <p>
         You can block or report any member. We may review reports and conversations, and suspend or ban accounts
-        that break these terms. If you believe a decision about your account was wrong, contact [support email] to
-        ask for a review.
+        that break these terms. If you believe a decision about your account was wrong, you can appeal from the
+        Safety Centre, or from the sign-in page if your account is restricted. You can also contact [support email].
       </p>
 
       <h2>No guarantees</h2>

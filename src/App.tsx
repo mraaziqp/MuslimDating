@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { X } from "lucide-react";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { LandingPage } from "./components/LandingPage";
@@ -27,6 +27,8 @@ const AdminDashboardPage = named(() => import("./components/admin/AdminDashboard
 const UnauthorizedPage = named(() => import("./pages/StatusPages"), "UnauthorizedPage");
 const NotFoundPage = named(() => import("./pages/StatusPages"), "NotFoundPage");
 const SettingsPage = named(() => import("./pages/SettingsPage"), "SettingsPage");
+const SafetyPage = named(() => import("./pages/SafetyPage"), "SafetyPage");
+const AppealPage = named(() => import("./pages/SafetyPage"), "AppealPage");
 const VerifyEmailPage = named(() => import("./pages/AccountPages"), "VerifyEmailPage");
 const ForgotPasswordPage = named(() => import("./pages/AccountPages"), "ForgotPasswordPage");
 const ResetPasswordPage = named(() => import("./pages/AccountPages"), "ResetPasswordPage");
@@ -38,7 +40,12 @@ function BlockedBanner() {
   if (!blockedMessage) return null;
   return (
     <div role="alert" className="flex items-center justify-between gap-3 bg-red-700 px-4 py-2 text-sm text-white">
-      <span>{blockedMessage} Contact support if you believe this is a mistake.</span>
+      <span>
+        {blockedMessage}{" "}
+        <Link to="/appeal" onClick={dismissBlocked} className="font-semibold underline underline-offset-2">
+          Appeal this decision
+        </Link>
+      </span>
       <button type="button" onClick={dismissBlocked} aria-label="Dismiss" className="rounded p-1 hover:bg-white/10">
         <X className="size-4" />
       </button>
@@ -98,6 +105,15 @@ export default function App() {
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
                   <Route path="/privacy" element={<PrivacyPage />} />
                   <Route path="/terms" element={<TermsPage />} />
+                  <Route path="/appeal" element={<AppealPage />} />
+                  <Route
+                    path="/safety"
+                    element={
+                      <RequireAuth>
+                        <SafetyPage />
+                      </RequireAuth>
+                    }
+                  />
                   <Route
                     path="/settings"
                     element={

@@ -6,6 +6,9 @@ import {
   accountActionSchema,
   blockSchema,
   changePasswordSchema,
+  createSafetyCaseSchema,
+  resolveSafetyCaseSchema,
+  restrictedAppealSchema,
   deleteAccountSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -76,6 +79,14 @@ import { submitReadinessModule } from "./actions/readiness.js";
 import { createReport } from "./actions/reports.js";
 import { blockMember, listBlockedMembers, unblockMember } from "./actions/safety.js";
 import {
+  getRestrictedStatus,
+  getSafetyOverview,
+  listOpenSafetyCases,
+  openRestrictedAppeal,
+  openSafetyCase,
+  resolveSafetyCase,
+} from "./actions/safety-centre.js";
+import {
   completeOnboarding,
   getSelf,
   loginWithPassword,
@@ -83,7 +94,7 @@ import {
   registerWithPassword,
   updateProfile,
 } from "./actions/users.js";
-import { actor, bearerFrom, requireAuth, requireOnboarded, requireRole, signSessionToken, verifyBearerToken } from "./auth.js";
+import { actor, authenticateRestricted, bearerFrom, requireAuth, requireOnboarded, requireRole, signSessionToken, verifyBearerToken } from "./auth.js";
 import { getDatabase, getDb } from "./db.js";
 import { AppError, errorMiddleware, errors, parseInput, route, uuidParam } from "./http.js";
 import { emailConfigured } from "./email.js";
@@ -345,6 +356,36 @@ export function createApp(): express.Express {
     }),
   );
 
+  // ── Safety Centre ─────────────────────────────────────────────────────────
+  app.get("/api/safety", ...authed, route(async (req) => getSafetyOverview(await getDb(), actor(req))));
+  app.post(
+    "/api/safety/cases",
+    ...authed,
+    route(async (req) => openSafetyCase(await getDb(), actor(req), parseInput(createSafetyCaseSchema, req.body))),
+  );
+
+  /**
+   * Appeals from suspended/banned members, who cannot pass `requireAuth`. Accepts their
+   * session token, Google ID token, or the short-lived appeal token issued at sign-in.
+   */
+  app.get(
+    "/api/appeals/restricted",
+    route(async (req) => {
+      const db = await getDb();
+      await enforceRateLimit(db, `appeal-read:${clientIp(req)}`, 60, 3600, "Too many requests. Try again later.");
+      return getRestrictedStatus(db, await authenticateRestricted(db, req));
+    }),
+  );
+  app.post(
+    "/api/appeals/restricted",
+    route(async (req) => {
+      const db = await getDb();
+      await enforceRateLimit(db, `appeal-ip:${clientIp(req)}`, 10, 3600, "Too many requests. Try again later.");
+      const user = await authenticateRestricted(db, req);
+      return openRestrictedAppeal(db, user, parseInput(restrictedAppealSchema, req.body).message);
+    }),
+  );
+
   // ── Readiness Hub ─────────────────────────────────────────────────────────
   app.post(
     "/api/readiness/:moduleId",
@@ -490,7 +531,22 @@ export function createApp(): express.Express {
 
   // ── Admin ─────────────────────────────────────────────────────────────────
   app.get("/api/admin/metrics", ...adminOnly, route(async () => admin.getSystemMetrics(await getDb())));
-  app.get("/api/admin/moderation", ...adminOnly, route(async () => admin.getModerationQueue(await getDb())));
+  app.get(
+    "/api/admin/moderation",
+    ...adminOnly,
+    route(async () => {
+      const db = await getDb();
+      const [queue, cases] = await Promise.all([admin.getModerationQueue(db), listOpenSafetyCases(db)]);
+      return { ...queue, cases };
+    }),
+  );
+  app.post(
+    "/api/admin/safety-cases/:id/resolve",
+    ...adminOnly,
+    route(async (req) =>
+      resolveSafetyCase(await getDb(), actor(req), uuidParam(req.params.id), parseInput(resolveSafetyCaseSchema, req.body)),
+    ),
+  );
 
   app.get(
     "/api/admin/users",

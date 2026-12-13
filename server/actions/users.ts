@@ -11,9 +11,9 @@ import type {
 import { CURRENT_TERMS_VERSION } from "../../src/lib/constants.js";
 import { profilePhotos, users, type NewUser, type User } from "../../src/lib/schema.js";
 import { recordAudit } from "../audit.js";
-import { assertAccountUsable, type VerifiedToken } from "../auth.js";
+import { assertAccountUsable, signAppealToken, type VerifiedToken } from "../auth.js";
 import type { Database } from "../db.js";
-import { errors, translateDatabaseError } from "../http.js";
+import { AppError, errors, translateDatabaseError } from "../http.js";
 import { toSelfUser } from "../presenters.js";
 import { enforceRateLimit } from "../rate-limit.js";
 
@@ -127,7 +127,15 @@ export async function loginWithPassword(db: Database, input: LoginInput, ip: str
   if (!user || !user.passwordHash || !valid) {
     throw errors.unauthorized("Incorrect email or password.", "INVALID_CREDENTIALS");
   }
-  return assertAccountUsable(db, user);
+  try {
+    return await assertAccountUsable(db, user);
+  } catch (err) {
+    // The password was correct, so the member may appeal. The token is good for appeals only.
+    if (err instanceof AppError && (err.code === "ACCOUNT_BANNED" || err.code === "ACCOUNT_SUSPENDED")) {
+      throw new AppError(err.status, err.code, err.message, { appealToken: [await signAppealToken(user)] });
+    }
+    throw err;
+  }
 }
 
 // ─── Google (Firebase) ────────────────────────────────────────────────────────

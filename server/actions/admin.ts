@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
   ACCOUNT_STATUSES,
@@ -11,6 +11,7 @@ import {
   type FlaggedUser,
   type ModerationQueue,
   type Paginated,
+  type ReportRow,
   type ReportUpdateInput,
   type SystemMetrics,
   type UserDirectoryQuery,
@@ -24,6 +25,7 @@ import {
   profilePhotos,
   reports,
   users,
+  type Report,
   type ConnectionStatus,
   type User,
   type UserRole,
@@ -101,17 +103,55 @@ const SIGNAL_LABELS: Record<string, (value: number) => string> = {
   MESSAGE_BURST_1H: (n) => `${n} messages in the last hour`,
 };
 
-export async function getModerationQueue(db: Database): Promise<ModerationQueue> {
+type PersonRow = Pick<User, "id" | "displayName" | "role" | "email">;
+
+/** One shape for a report wherever admins see it (queue, member detail). */
+export function presentReport(
+  report: Report,
+  from: PersonRow,
+  about: PersonRow & Pick<User, "accountStatus">,
+  reviewerName: string | null,
+): ReportRow {
+  return {
+    id: report.id,
+    reporter: { id: from.id, displayName: from.displayName ?? "Member", role: from.role, email: from.email },
+    reported: {
+      id: about.id,
+      displayName: about.displayName ?? "Member",
+      role: about.role,
+      email: about.email,
+      accountStatus: about.accountStatus,
+    },
+    reason: report.reason,
+    category: report.category,
+    severity: report.severity,
+    messageExcerpt: report.messageExcerpt,
+    status: report.status,
+    resolutionNote: report.resolutionNote,
+    actionTaken: report.actionTaken,
+    reviewedBy: report.resolvedBy ? (reviewerName ?? "Former administrator") : null,
+    reviewedAt: report.reviewedAt?.toISOString() ?? null,
+    createdAt: report.createdAt.toISOString(),
+  };
+}
+
+/** Most urgent first: CRITICAL before HIGH before MEDIUM before LOW, then oldest first. */
+const severityRank = sql`CASE ${reports.severity} WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END`;
+
+/** Open reports and automated signals. Open safety cases are added by the route. */
+export async function getModerationQueue(db: Database): Promise<Omit<ModerationQueue, "cases">> {
   const reporter = alias(users, "reporter");
   const reported = alias(users, "reported");
+  const reviewer = alias(users, "reviewer");
 
   const reportRows = await db
-    .select({ report: reports, reporter, reported })
+    .select({ report: reports, reporter, reported, reviewerName: reviewer.displayName })
     .from(reports)
     .innerJoin(reporter, eq(reporter.id, reports.reporterId))
     .innerJoin(reported, eq(reported.id, reports.reportedId))
+    .leftJoin(reviewer, eq(reviewer.id, reports.resolvedBy))
     .where(ne(reports.status, "RESOLVED"))
-    .orderBy(desc(reports.createdAt))
+    .orderBy(asc(severityRank), asc(reports.createdAt))
     .limit(100);
 
   const signalRows = rowsOf(
@@ -153,21 +193,9 @@ export async function getModerationQueue(db: Database): Promise<ModerationQueue>
     }));
 
   return {
-    reports: reportRows.map(({ report, reporter: from, reported: about }) => ({
-      id: report.id,
-      reporter: { id: from.id, displayName: from.displayName ?? "Member", role: from.role, email: from.email },
-      reported: {
-        id: about.id,
-        displayName: about.displayName ?? "Member",
-        role: about.role,
-        email: about.email,
-        accountStatus: about.accountStatus,
-      },
-      reason: report.reason,
-      status: report.status,
-      resolutionNote: report.resolutionNote,
-      createdAt: report.createdAt.toISOString(),
-    })),
+    reports: reportRows.map(({ report, reporter: from, reported: about, reviewerName }) =>
+      presentReport(report, from, about, reviewerName),
+    ),
     flagged,
   };
 }
@@ -180,7 +208,15 @@ export async function updateReport(
 ): Promise<{ id: string }> {
   const [updated] = await db
     .update(reports)
-    .set({ status: input.status, resolutionNote: input.note ?? null, resolvedBy: admin.id, updatedAt: new Date() })
+    .set({
+      status: input.status,
+      resolutionNote: input.note ?? null,
+      ...(input.severity ? { severity: input.severity } : {}),
+      ...(input.actionTaken !== undefined ? { actionTaken: input.actionTaken } : {}),
+      resolvedBy: admin.id,
+      reviewedAt: new Date(),
+      updatedAt: new Date(),
+    })
     .where(eq(reports.id, reportId))
     .returning({ id: reports.id, reportedId: reports.reportedId });
   if (!updated) throw errors.notFound("Report not found.");
@@ -189,7 +225,13 @@ export async function updateReport(
     actorId: admin.id,
     targetId: updated.reportedId,
     action: "REPORT_UPDATED",
-    metadata: { reportId, status: input.status, note: input.note ?? null },
+    metadata: {
+      reportId,
+      status: input.status,
+      note: input.note ?? null,
+      severity: input.severity ?? null,
+      actionTaken: input.actionTaken ?? null,
+    },
   });
   return { id: updated.id };
 }

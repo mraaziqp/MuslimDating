@@ -12,6 +12,9 @@ import { recordAudit } from "./audit.js";
 const SESSION_ISSUER = "nikahpath";
 const SESSION_AUDIENCE = "nikahpath-web";
 const SESSION_TTL = "7d";
+/** Appeal tokens let a suspended/banned member file an appeal, and nothing else. */
+const APPEAL_AUDIENCE = "nikahpath-appeal";
+const APPEAL_TTL = "1h";
 const DEV_JWT_SECRET = "nikahpath-local-development-secret-do-not-use-in-production";
 
 export const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID ?? "studio-9165894196-8cf76";
@@ -48,6 +51,50 @@ export async function signSessionToken(user: Pick<User, "id" | "sessionVersion">
     .setIssuedAt()
     .setExpirationTime(SESSION_TTL)
     .sign(sessionSecret());
+}
+
+/** Issued only after a successful password check on a restricted account. */
+export async function signAppealToken(user: Pick<User, "id" | "sessionVersion">): Promise<string> {
+  return new SignJWT({ sv: user.sessionVersion })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(user.id)
+    .setIssuer(SESSION_ISSUER)
+    .setAudience(APPEAL_AUDIENCE)
+    .setIssuedAt()
+    .setExpirationTime(APPEAL_TTL)
+    .sign(sessionSecret());
+}
+
+/**
+ * Resolves the account behind a bearer token for the restricted-appeal endpoints. Unlike
+ * `requireAuth` this does not reject banned/suspended accounts: that is the point. Accepts a
+ * session token, a Firebase ID token, or an appeal token; deleted accounts and revoked
+ * sessions are still refused.
+ */
+export async function authenticateRestricted(db: Database, req: Request): Promise<User> {
+  const token = bearerFrom(req);
+  if (!token) throw errors.unauthorized();
+
+  let found: User | undefined;
+  let sessionVersion: number | null = null;
+  const appeal = await jwtVerify(token, sessionSecret(), {
+    issuer: SESSION_ISSUER,
+    audience: APPEAL_AUDIENCE,
+    algorithms: ["HS256"],
+  }).catch(() => null);
+  if (appeal?.payload.sub) {
+    [found] = await db.select().from(users).where(eq(users.id, appeal.payload.sub)).limit(1);
+    sessionVersion = typeof appeal.payload.sv === "number" ? appeal.payload.sv : 0;
+  } else {
+    const verified = await verifyBearerToken(token);
+    found = await loadUserForToken(db, verified);
+    if (verified.kind === "session") sessionVersion = verified.sessionVersion;
+  }
+
+  if (!found || found.deletedAt || (sessionVersion !== null && sessionVersion !== found.sessionVersion)) {
+    throw errors.unauthorized("Your session has ended. Please sign in again.", "INVALID_TOKEN");
+  }
+  return found;
 }
 
 export async function verifyBearerToken(token: string): Promise<VerifiedToken> {

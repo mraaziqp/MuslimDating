@@ -417,6 +417,63 @@ export const MIGRATIONS: Migration[] = [
       "CREATE TRIGGER trg_connections_pending_limit BEFORE INSERT ON connections FOR EACH ROW EXECUTE FUNCTION enforce_pending_request_limit();",
     ],
   },
+  {
+    // Additive: existing reports become category OTHER / severity MEDIUM.
+    id: "0007_safety_centre",
+    statements: [
+      // ── Richer reports: what kind of concern, how serious, which message ──
+      addColumn("reports", "category text NOT NULL DEFAULT 'OTHER'"),
+      addColumn("reports", "severity text NOT NULL DEFAULT 'MEDIUM'"),
+      addColumn("reports", "message_id uuid"),
+      // Evidence kept with the report, so it survives the sender deleting their account.
+      addColumn("reports", "message_excerpt text"),
+      addColumn("reports", "action_taken text"),
+      addColumn("reports", "reviewed_at timestamptz"),
+      addConstraint(
+        "reports",
+        "chk_reports_category",
+        "CHECK (category IN ('HARASSMENT', 'INAPPROPRIATE_CONTENT', 'IMPERSONATION', 'SCAM', 'SPAM', 'MISREPRESENTATION', 'UNDERAGE', 'SAFETY_THREAT', 'OTHER'))",
+      ),
+      addConstraint("reports", "chk_reports_severity", "CHECK (severity IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL'))"),
+      addConstraint(
+        "reports",
+        "reports_message_id_messages_id_fk",
+        "FOREIGN KEY (message_id) REFERENCES public.messages(id) ON DELETE set null ON UPDATE no action",
+      ),
+      addConstraint("reports", "chk_reports_excerpt_length", "CHECK (message_excerpt IS NULL OR char_length(message_excerpt) <= 2000)"),
+      "CREATE INDEX IF NOT EXISTS idx_reports_reporter ON reports USING btree (reporter_id, created_at);",
+
+      // ── Appeals and help requests, answered by the safety team ──
+      `CREATE TABLE IF NOT EXISTS safety_cases (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL,
+        kind text NOT NULL,
+        subject text NOT NULL,
+        message text NOT NULL,
+        status text NOT NULL DEFAULT 'OPEN',
+        outcome text,
+        response text,
+        handled_by uuid,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        resolved_at timestamptz
+      );`,
+      fk("safety_cases", "user_id", "cascade"),
+      fk("safety_cases", "handled_by", "set null"),
+      addConstraint("safety_cases", "chk_safety_cases_kind", "CHECK (kind IN ('APPEAL', 'HELP'))"),
+      addConstraint(
+        "safety_cases",
+        "chk_safety_cases_subject",
+        "CHECK (subject IN ('ACCOUNT_SUSPENDED', 'ACCOUNT_BANNED', 'PHOTO_REMOVED', 'ROLE_CHANGED', 'SAFETY_CONCERN', 'ACCOUNT_HELP', 'TECHNICAL', 'OTHER'))",
+      ),
+      addConstraint("safety_cases", "chk_safety_cases_status", "CHECK (status IN ('OPEN', 'RESOLVED'))"),
+      addConstraint("safety_cases", "chk_safety_cases_outcome", "CHECK (outcome IS NULL OR outcome IN ('UPHELD', 'OVERTURNED', 'ANSWERED'))"),
+      addConstraint("safety_cases", "chk_safety_cases_lengths", "CHECK (char_length(message) BETWEEN 10 AND 2000 AND (response IS NULL OR char_length(response) <= 2000))"),
+      "CREATE INDEX IF NOT EXISTS idx_safety_cases_status ON safety_cases USING btree (status, created_at);",
+      "CREATE INDEX IF NOT EXISTS idx_safety_cases_user ON safety_cases USING btree (user_id, created_at);",
+      // At most one open appeal per member at a time.
+      "CREATE UNIQUE INDEX IF NOT EXISTS uq_safety_cases_open_appeal ON safety_cases (user_id) WHERE kind = 'APPEAL' AND status = 'OPEN';",
+    ],
+  },
 ];
 
 /**

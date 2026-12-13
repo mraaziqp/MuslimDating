@@ -20,17 +20,25 @@ export * from "./constants.js";
 import {
   ACCOUNT_STATUSES,
   ALL_ROLES,
+  APPEAL_SUBJECTS,
   CONNECTION_STATUSES,
   DIETARY_HABITS,
   EDUCATION_LEVELS,
+  HELP_SUBJECTS,
   MARITAL_STATUSES,
   PHOTO_MIME_TYPES,
   PRAYER_FREQUENCIES,
   PRIVACY_FIELD_KEYS,
   REACTION_KINDS,
+  REPORT_CATEGORIES,
+  REPORT_SEVERITIES,
+  SAFETY_CASE_SUBJECTS,
   SELF_SELECTABLE_ROLES,
   type PrivacyFieldKey,
   type ReactionKind,
+  type ReportCategory,
+  type ReportSeverity,
+  type SafetyCaseSubject,
 } from "./constants.js";
 
 // ─── Request schemas ──────────────────────────────────────────────────────────
@@ -156,9 +164,13 @@ export type SendMessageInput = z.infer<typeof sendMessageSchema>;
 
 export const reportSchema = z.object({
   reportedId: z.uuid(),
+  category: z.enum(REPORT_CATEGORIES).default("OTHER"),
   reason: trimmed(10, 1000),
+  /** A specific message from the reported member, visible to the reporter. */
+  messageId: z.uuid().optional(),
 });
-export type ReportInput = z.infer<typeof reportSchema>;
+/** Input shape: `category` may be omitted and defaults to OTHER. */
+export type ReportInput = z.input<typeof reportSchema>;
 
 export const createInviteSchema = z.object({ kind: z.enum(["WALI", "MAHRAM"]) });
 export const redeemInviteSchema = z.object({
@@ -244,7 +256,65 @@ export type AdminConnectionsQuery = z.infer<typeof adminConnectionsQuerySchema>;
 export const reportUpdateSchema = z.object({
   status: z.enum(["REVIEWED", "RESOLVED"]),
   note: optionalText(500),
+  severity: z.enum(REPORT_SEVERITIES).optional(),
+  /** What was done, e.g. "Warned", "Suspended 7 days", "No action". */
+  actionTaken: optionalText(200),
 });
+
+// ─── Safety Centre ────────────────────────────────────────────────────────────
+
+export const createSafetyCaseSchema = z
+  .object({
+    kind: z.enum(["APPEAL", "HELP"]),
+    subject: z.enum(SAFETY_CASE_SUBJECTS),
+    message: trimmed(10, 2000),
+  })
+  .refine(
+    (c) => (c.kind === "APPEAL" ? APPEAL_SUBJECTS : HELP_SUBJECTS).some((s) => s === c.subject),
+    { message: "That subject does not match the kind of request.", path: ["subject"] },
+  );
+export type CreateSafetyCaseInput = z.infer<typeof createSafetyCaseSchema>;
+
+/** Appeal from a suspended or banned member (who cannot sign in normally). */
+export const restrictedAppealSchema = z.object({ message: trimmed(10, 2000) });
+
+export const resolveSafetyCaseSchema = z.object({
+  outcome: z.enum(["UPHELD", "OVERTURNED", "ANSWERED"]),
+  response: trimmed(5, 2000),
+});
+export type ResolveSafetyCaseInput = z.infer<typeof resolveSafetyCaseSchema>;
+
+export interface SafetyCaseView {
+  id: string;
+  kind: "APPEAL" | "HELP";
+  subject: SafetyCaseSubject;
+  message: string;
+  status: "OPEN" | "RESOLVED";
+  outcome: "UPHELD" | "OVERTURNED" | "ANSWERED" | null;
+  response: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+/** What a reporter may know about their own report: never the outcome for the other member. */
+export interface MyReportView {
+  id: string;
+  reportedName: string;
+  category: ReportCategory;
+  status: ReportStatus;
+  createdAt: string;
+}
+
+export interface SafetyOverview {
+  reports: MyReportView[];
+  cases: SafetyCaseView[];
+  blockedCount: number;
+}
+
+export interface AdminSafetyCase extends SafetyCaseView {
+  member: AdminPerson & { accountStatus: AccountStatus };
+  handledBy: string | null;
+}
 export type ReportUpdateInput = z.infer<typeof reportUpdateSchema>;
 
 export const auditQuerySchema = z.object({
@@ -519,8 +589,14 @@ export interface ReportRow {
   reporter: AdminPerson;
   reported: AdminPerson & { accountStatus: AccountStatus };
   reason: string;
+  category: ReportCategory;
+  severity: ReportSeverity;
+  messageExcerpt: string | null;
   status: ReportStatus;
   resolutionNote: string | null;
+  actionTaken: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
   createdAt: string;
 }
 
@@ -532,6 +608,7 @@ export interface FlaggedUser {
 export interface ModerationQueue {
   reports: ReportRow[];
   flagged: FlaggedUser[];
+  cases: AdminSafetyCase[];
 }
 
 export interface AuditLogView {

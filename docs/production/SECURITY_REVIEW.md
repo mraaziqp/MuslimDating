@@ -20,6 +20,12 @@ privacy/safety gap or broken guarantee; **Medium** = defence-in-depth or reliabi
 | 46 | Medium | **6 dependency advisories** (1 critical `websocket-driver` via Firebase; React Router SSR/turbo-stream advisories, not reachable in this client-only app). | `npm audit fix` applied (within semver ranges). See test log in the readiness report. |
 | 47 | Low | Unread-message and ban banners used the brand colour; danger states were indistinguishable from primary actions after the recolour. | Danger states (bans, reports, decline, block) use the red family. |
 
+| 48 | Medium | **Banned/suspended members had no way to appeal** and no way to contact support without an account. | Fixed. `POST /api/appeals/restricted` accepts an appeal-only JWT (audience `nikahpath-appeal`, 1 h, carries `sv` so "sign out everywhere" revokes it), issued **only after a correct password**; the same endpoint accepts the member's own session or Google token. It cannot be used as a session (different audience) and refuses deleted accounts, revoked sessions and active accounts. Rate limited per IP; one open appeal per member (partial unique index + check). |
+| 49 | Medium | **Reports had no category, severity or evidence.** Moderators could not triage, and a reported message could be deleted before review. | Fixed. Category → severity; queue sorted by severity. Message-level reports check the reporter could see the message (suitors: both rooms; mahram: family lounge only) and that the reported member sent it; otherwise 404 (no existence leak). The text is copied into `reports.message_excerpt`. |
+| 50 | Low | Reporters could not see whether a report was handled. | `GET /api/safety` shows status only; `resolution_note` and `action_taken` are never returned to the reporter (tested). |
+
+**Not done, needs an owner decision:** automatically scanning private messages for scam language (money transfer, crypto, gift cards, bank details) as an admin-only signal. Technically simple, but it processes private messages and must be disclosed in the privacy notice first.
+
 ## Account deletion design
 
 The audit log is append-only (a trigger blocks `UPDATE`/`DELETE`) and references `users`, so a user row
