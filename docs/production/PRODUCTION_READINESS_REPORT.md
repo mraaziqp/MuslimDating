@@ -41,12 +41,12 @@ not a code fault).
 | Sessions | Token in `localStorage`; Firebase tokens used directly as bearer | Open — next auth change |
 | Chat | 4-second polling | Open — provider decision |
 | Photos | Base64 in Postgres | Open — provider decision |
-| Notifications | None (in-app badges only) | Open — needs email first |
+| Notifications | None (in-app badges only) | **Fixed**: in-app notifications + privacy-safe emails (delivered once Resend is configured), opt-out, closing-soon warning |
 | Moderation | Reports have no category/severity; no appeals; no message-level reports | **Fixed** (48–50): Safety Centre, categories, message reports, appeals incl. banned accounts |
 | Profile | No marriage-intention fields; no profile completeness guide | Open |
 | Learning | 3 modules | Open — content needs an Islamic adviser |
 | Testing | No E2E suite in the repo | Open — a smoke script was used for this pass |
-| PWA | Manifest + icons only; no service worker / offline page | Open |
+| PWA | Manifest + icons only; no service worker / offline page | **Fixed**: service worker (no API caching), offline page, regenerated icons |
 
 ## Islamic product audit — chat rooms
 
@@ -96,11 +96,12 @@ draft legal pages, and the emerald/cream visual direction with a display serif.
 | Check | Command | Result |
 |---|---|---|
 | Typecheck | `npm run lint` | pass |
-| Integration tests | `npx vitest run` (from `E:\`) | **96 passed / 96** (68 original + 16 `account-security` + 2 compatibility + 10 `safety-centre`) |
+| Integration tests | `npx vitest run` (from `E:\`) | **106 passed / 106** (68 original + 16 `account-security` + 2 compatibility + 10 `safety-centre` + 10 `notifications`) |
 | Build | `npm run build` | pass |
 | Dependencies | `npm audit --omit=dev` | 0 vulnerabilities |
 | Browser smoke | Playwright (Edge) against local API + seeded PGlite: iPhone 13 (390×844, touch), iPhone SE (375×667, touch), desktop 1280×860 | Landing, sign-up with consent, forgot-password, privacy, Discover, settings render; 0 console errors; 0 px horizontal overflow; block → listed in settings → unblock works end to end |
 | Safety smoke | Same harness, 13 Dec 2026 | Member reports a chat message (category + excerpt), files a help request; mahram reports a family-lounge message (no block option); banned member signs in → banner → `/appeal` → appeal filed; admin sees severity-sorted queue with the excerpt, overturns → member can sign in again. 0 console errors, 0 px overflow |
+| Notifications + PWA smoke | Production build (`vite preview`) + seeded PGlite, iPhone SE / iPhone 13 | Bell shows unread count and clears after reading; message notification opens the right chat; email toggle saves; service worker controls the page; no `/api/` response in any cache; offline navigation shows the offline page; 0 px header overflow on iPhone SE; 0 console errors |
 | Not tested | Real iOS/Android devices; production Google sign-in; real email delivery; production migration | — |
 
 ## Beta blockers (in order)

@@ -108,6 +108,18 @@ export const AUDIT_ACTIONS = [
 
 // ─── Safety Centre ────────────────────────────────────────────────────────────
 
+export const NOTIFICATION_KINDS = [
+  "REQUEST_RECEIVED",
+  "WALI_APPROVAL_NEEDED",
+  "REQUEST_DECLINED",
+  "CHAT_OPENED",
+  "NEW_MESSAGE",
+  "CHAT_CLOSING_SOON",
+  "CHAT_CLOSED",
+  "SAFETY_CASE_REPLY",
+] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
 export const REPORT_CATEGORIES = [
   "HARASSMENT",
   "INAPPROPRIATE_CONTENT",

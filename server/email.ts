@@ -95,6 +95,14 @@ export const emailTemplates = {
     subject: "Your NikahPath password was changed",
     text: `Assalamu alaykum,\n\nThe password for your NikahPath account was just changed and every other device was signed out.\n\nIf this was not you, reset your password straight away from the sign-in page and contact support.${signOff}`,
   }),
+  /**
+   * Activity notification. Deliberately generic: no names and no message content, because
+   * an inbox is often seen by others (shared devices, family, lock-screen previews).
+   */
+  activity: (subject: string, line: string, link: string): Omit<OutgoingEmail, "to"> => ({
+    subject,
+    text: `Assalamu alaykum,\n\n${line}\n\nOpen NikahPath: ${link}\n\nFor your privacy these emails never include names or messages. You can turn them off under Account & privacy.${signOff}`,
+  }),
   accountDeleted: (): Omit<OutgoingEmail, "to"> => ({
     subject: "Your NikahPath account has been deleted",
     text: `Assalamu alaykum,\n\nYour NikahPath account and profile have been deleted as you requested. We wish you every blessing in your search.${signOff}`,

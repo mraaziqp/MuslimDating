@@ -474,6 +474,43 @@ export const MIGRATIONS: Migration[] = [
       "CREATE UNIQUE INDEX IF NOT EXISTS uq_safety_cases_open_appeal ON safety_cases (user_id) WHERE kind = 'APPEAL' AND status = 'OPEN';",
     ],
   },
+  {
+    id: "0008_notifications",
+    statements: [
+      // ── In-app notifications (and the record of which ones were also emailed) ──
+      `CREATE TABLE IF NOT EXISTS notifications (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL,
+        kind text NOT NULL,
+        title text NOT NULL,
+        body text NOT NULL,
+        link text NOT NULL,
+        connection_id uuid,
+        emailed_at timestamptz,
+        read_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );`,
+      fk("notifications", "user_id", "cascade"),
+      addConstraint(
+        "notifications",
+        "notifications_connection_id_connections_id_fk",
+        "FOREIGN KEY (connection_id) REFERENCES public.connections(id) ON DELETE cascade ON UPDATE no action",
+      ),
+      addConstraint(
+        "notifications",
+        "chk_notifications_kind",
+        "CHECK (kind IN ('REQUEST_RECEIVED', 'WALI_APPROVAL_NEEDED', 'REQUEST_DECLINED', 'CHAT_OPENED', 'NEW_MESSAGE', 'CHAT_CLOSING_SOON', 'CHAT_CLOSED', 'SAFETY_CASE_REPLY'))",
+      ),
+      addConstraint("notifications", "chk_notifications_link", "CHECK (left(link, 1) = '/' AND char_length(link) <= 200)"),
+      "CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications USING btree (user_id, created_at);",
+      "CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications USING btree (user_id) WHERE read_at IS NULL;",
+
+      // Members may turn email notifications off; in-app notifications always appear.
+      addColumn("users", "notify_email boolean NOT NULL DEFAULT true"),
+      // Set when the "chat closes soon" warning goes out; a newer last_activity_at re-arms it.
+      addColumn("connections", "closing_warned_at timestamptz"),
+    ],
+  },
 ];
 
 /**

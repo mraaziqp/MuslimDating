@@ -18,6 +18,8 @@ import type { Database } from "../db.js";
 import { errors } from "../http.js";
 import { enforceRateLimit } from "../rate-limit.js";
 import { setUserAccountStatus } from "./admin.js";
+import { notify } from "../notifications.js";
+import { SAFETY_CASE_SUBJECT_LABELS } from "../../src/lib/constants.js";
 
 type SafetyCase = typeof safetyCases.$inferSelect;
 
@@ -207,6 +209,18 @@ export async function resolveSafetyCase(
       reinstated = true;
     }
   }
+
+  const [member] = await db.select({ accountStatus: users.accountStatus }).from(users).where(eq(users.id, resolved.userId));
+  await notify(db, [
+    {
+      userId: resolved.userId,
+      kind: "SAFETY_CASE_REPLY",
+      title: "The safety team has replied",
+      body: SAFETY_CASE_SUBJECT_LABELS[resolved.subject],
+      // A member who is still restricted can only read the reply on the appeal page.
+      link: member?.accountStatus === "ACTIVE" ? "/safety" : "/appeal",
+    },
+  ]);
 
   await recordAudit(db, {
     actorId: admin.id,

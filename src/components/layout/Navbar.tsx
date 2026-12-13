@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Compass, Heart, LayoutDashboard, LogOut, MessageSquare, Send, Settings, Shield, Users } from "lucide-react";
+import { Bell, BookOpen, Compass, Heart, LayoutDashboard, LogOut, MessageSquare, Send, Settings, Shield, Users } from "lucide-react";
 import { motion } from "motion/react";
 import { useAuth } from "../../context/AuthContext";
 import { usePolling } from "../../hooks/useAsync";
@@ -182,6 +182,27 @@ export function Navbar() {
                     </span>
                   </NavLink>
                 )}
+                {onboarded && (
+                  <NavLink
+                    to="/notifications"
+                    aria-label={
+                      summary?.unreadNotifications
+                        ? `Notifications, ${summary.unreadNotifications} unread`
+                        : "Notifications"
+                    }
+                    title="Notifications"
+                    className={({ isActive }) =>
+                      cn(
+                        buttonVariants({ variant: "ghost", size: "icon" }),
+                        "relative",
+                        isActive ? "bg-brand-50 text-brand-700" : "text-slate-600",
+                      )
+                    }
+                  >
+                    <Bell className="size-5" />
+                    <CountBadge count={summary?.unreadNotifications ?? 0} className="absolute top-0.5 right-0.5" />
+                  </NavLink>
+                )}
                 <NavLink
                   to="/settings"
                   aria-label="Account and privacy settings"
@@ -195,7 +216,15 @@ export function Navbar() {
                 >
                   <Settings className="size-5" />
                 </NavLink>
-                <Button variant="ghost" size="icon" onClick={() => void handleLogout()} aria-label="Sign out" title="Sign out">
+                {/* On narrow phones the bar has no room; sign-out lives in Account & privacy there. */}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => void handleLogout()}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className={cn(onboarded && "max-sm:hidden")}
+                >
                   <LogOut className="size-5 text-slate-600" />
                 </Button>
               </>

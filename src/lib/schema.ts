@@ -14,7 +14,7 @@ import {
   primaryKey,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
-import type { ReportCategory, ReportSeverity, SafetyCaseSubject } from "./constants";
+import type { NotificationKind, ReportCategory, ReportSeverity, SafetyCaseSubject } from "./constants";
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
@@ -91,6 +91,8 @@ export const users = pgTable(
     termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
     /** Set when the member deleted their account; the row is then an anonymised tombstone. */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    /** Email notifications (in-app notifications always appear). */
+    notifyEmail: boolean("notify_email").notNull().default(true),
 
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -264,6 +266,8 @@ export const connections = pgTable(
     /** Optimistic-concurrency counter; every transition bumps it. */
     version: integer("version").notNull().default(0),
     lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).defaultNow().notNull(),
+    /** When the "closes soon" warning was sent; re-armed by newer activity. */
+    closingWarnedAt: timestamp("closing_warned_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -398,6 +402,31 @@ export const safetyCases = pgTable(
   (t) => [
     index("idx_safety_cases_status").on(t.status, t.createdAt),
     index("idx_safety_cases_user").on(t.userId, t.createdAt),
+  ],
+);
+
+// ─── Notifications ────────────────────────────────────────────────────────────
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull().$type<NotificationKind>(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    /** In-app path to open, always starting with "/". */
+    link: text("link").notNull(),
+    connectionId: uuid("connection_id").references(() => connections.id, { onDelete: "cascade" }),
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("idx_notifications_user_created").on(t.userId, t.createdAt),
+    index("idx_notifications_user_unread").on(t.userId).where(sql`${t.readAt} IS NULL`),
   ],
 );
 

@@ -1,4 +1,6 @@
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
+import { connections } from "../../src/lib/schema.js";
+import { notifyConnectionEvent } from "./connection-notifications.js";
 import { PASS_COOLDOWN_DAYS, STALE_CONNECTION_DAYS } from "../../src/lib/contracts.js";
 import type { Database } from "../db.js";
 import { asString, rowsOf } from "../rows.js";
@@ -6,6 +8,9 @@ import { purgeDeletedAccountData } from "./account.js";
 
 export interface CleanupResult {
   terminatedConnectionIds: string[];
+  /** Chats warned that they will close (quiet for a day or more). */
+  warnedConnectionIds: string[];
+  purgedNotifications: number;
   liftedSuspensionUserIds: string[];
   purgedRateLimitRows: number;
   purgedExpiredPasses: number;
@@ -47,6 +52,26 @@ export async function cleanupStaleConnections(db: Database): Promise<CleanupResu
       SELECT id FROM stale`),
   ).map((r) => asString(r.id));
 
+  // Warn once per quiet spell: a message after the warning (newer last_activity_at) re-arms it.
+  // With a daily run this gives at least a day's notice before the close.
+  const warned = rowsOf(
+    await db.execute(sql`
+      UPDATE connections
+         SET closing_warned_at = now()
+       WHERE status = 'APPROVED'
+         AND last_activity_at < now() - interval '1 day'
+         AND (closing_warned_at IS NULL OR closing_warned_at < last_activity_at)
+      RETURNING id`),
+  ).map((r) => asString(r.id));
+
+  const touched = [...terminated, ...warned];
+  if (touched.length > 0) {
+    const rows = await db.select().from(connections).where(inArray(connections.id, touched));
+    for (const conn of rows) {
+      await notifyConnectionEvent(db, conn, terminated.includes(conn.id) ? "CLOSED_INACTIVE" : "CLOSING_SOON", null);
+    }
+  }
+
   const lifted = rowsOf(
     await db.execute(sql`
       WITH lifted AS (
@@ -74,6 +99,15 @@ export async function cleanupStaleConnections(db: Database): Promise<CleanupResu
       RETURNING target_id`),
   ).length;
 
+  // Read notifications go after 60 days, everything after 180.
+  const purgedNotifications = rowsOf(
+    await db.execute(sql`
+      DELETE FROM notifications
+       WHERE (read_at IS NOT NULL AND created_at < now() - interval '60 days')
+          OR created_at < now() - interval '180 days'
+      RETURNING id`),
+  ).length;
+
   const purgedTokens = rowsOf(
     await db.execute(sql`
       DELETE FROM auth_tokens
@@ -97,6 +131,8 @@ export async function cleanupStaleConnections(db: Database): Promise<CleanupResu
 
   return {
     terminatedConnectionIds: terminated,
+    warnedConnectionIds: warned,
+    purgedNotifications,
     liftedSuspensionUserIds: lifted,
     purgedRateLimitRows: purged,
     purgedExpiredPasses: expiredPasses,

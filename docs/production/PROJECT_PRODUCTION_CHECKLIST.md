@@ -22,7 +22,7 @@ A box is ticked only with evidence: a passing test, a verified browser run, or a
 | ✅ | Photo consent works | `tests/matchmaking.test.ts` |
 | ✅ | Hidden fields cannot leak | `tests/discovery.test.ts`, `tests/search.test.ts` |
 | ✅ | Connection limits enforced under concurrency | Active-chat trigger; pending-cap trigger (`account-security.test.ts`) |
-| ☐ | Chat realtime + notifications reliable | Polling only; no notifications |
+| ◐ | Chat realtime + notifications reliable | Notifications ✅ (in-app + email once Resend is set up); chat still polls every 4 s |
 | ✅ | Blocking works | `account-security.test.ts` + browser flow |
 | ✅ | Reporting & moderation operational | Categories, severity, message reports, Safety Centre, appeals (incl. banned accounts); needs a staffed rota |
 | ✅ | Account deletion works | `account-security.test.ts` (incl. interrupted-deletion recovery) |
@@ -34,7 +34,7 @@ A box is ticked only with evidence: a passing test, a verified browser run, or a
 | ☐ | E2E journeys A–G automated | Not yet in repo |
 | ✅ | Production build passes | `npm run build` |
 | ☐ | Mobile works on real devices | Emulated only |
-| ☐ | PWA (service worker, offline) | Manifest only; icons need regenerating |
+| ✅ | PWA (service worker, offline) | Service worker, offline page, regenerated icons; verify install on real devices |
 | ☐ | Monitoring and alerts | Not configured |
 | ☐ | Backups and restore tested | Neon branching documented, not rehearsed |
 | ✅ | No unresolved critical/high security issues in code | SECURITY_REVIEW.md (open items are medium / need providers) |

@@ -60,11 +60,18 @@ export function PrivacyPage() {
         <li>Administrators can see account records and conversations to keep members safe. Every time an administrator opens a conversation, it is recorded in a log that cannot be edited.</li>
       </ul>
 
+      <h2>Notifications</h2>
+      <p>
+        We show notifications in the app about requests, approvals and your chats. We also email you when something
+        needs your attention; these emails never include names or message content. You can turn emails off under
+        Account &amp; privacy. Notifications are deleted after 60 days once read, and after 180 days in any case.
+      </p>
+
       <h2>Service providers</h2>
       <p>
         We use operators who process information on our behalf under contract: Vercel (hosting), Neon (database,
         hosted in [region, e.g. the United Kingdom]), Google Firebase (Google sign-in) and [email provider] (account
-        emails). Where information is stored outside South Africa, we rely on [the transfer basis under section 72
+        and notification emails). Where information is stored outside South Africa, we rely on [the transfer basis under section 72
         of POPIA, to be confirmed].
       </p>
 

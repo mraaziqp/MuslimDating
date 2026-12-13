@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   BadgeCheck,
+  Bell,
   Download,
   FileText,
   KeyRound,
@@ -19,6 +20,7 @@ import { EmptyState, ErrorState, PageHeader, PageLoader } from "../components/sh
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Switch } from "../components/ui/switch";
 import { useAuth } from "../context/AuthContext";
 import { useAsync } from "../hooks/useAsync";
 import { api, errorMessage } from "../lib/api";
@@ -36,6 +38,7 @@ export function SettingsPage() {
       {user.hasPassword && <PasswordSection />}
       <SessionsSection />
       {(user.role === "SOLO" || user.role === "DEPENDENT") && user.onboardingCompleted && <BlockedSection />}
+      <NotificationsSection user={user} />
       <Section
         icon={<LifeBuoy />}
         title="Safety Centre"
@@ -49,6 +52,37 @@ export function SettingsPage() {
       <DataSection />
       {user.role !== "ADMIN" && <DeleteSection user={user} />}
     </div>
+  );
+}
+
+function NotificationsSection({ user }: { user: SelfUser }) {
+  const { setUser } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const toggle = async (email: boolean) => {
+    setBusy(true);
+    try {
+      setUser(await api.setEmailNotifications(email));
+      toast.success(email ? "Email notifications on." : "Email notifications off. You'll still see them in the app.");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Section
+      icon={<Bell />}
+      title="Notifications"
+      description="You always see notifications in the app. Emails never include names or messages."
+    >
+      <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-cream-50 p-4 text-sm">
+        <span>
+          <span className="block font-medium text-slate-800">Email me about requests, new chats and messages</span>
+          <span className="block text-slate-500">At most one email per chat until you open it.</span>
+        </span>
+        <Switch checked={user.notifyEmail} disabled={busy} onCheckedChange={(checked) => void toggle(checked)} />
+      </label>
+    </Section>
   );
 }
 
@@ -156,9 +190,20 @@ function SessionsSection() {
       title="Signed-in devices"
       description="Lost a phone, or signed in on a shared computer? Sign out everywhere, including this device."
     >
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        Sign out everywhere
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          onClick={async () => {
+            await logout();
+            navigate("/", { replace: true });
+          }}
+        >
+          Sign out of this device
+        </Button>
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          Sign out everywhere
+        </Button>
+      </div>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}

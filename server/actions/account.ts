@@ -10,10 +10,12 @@ import {
   connections,
   linkInvites,
   messages,
+  notifications,
   parentChildLinks,
   profilePhotos,
   profileReactions,
   reports,
+  safetyCases,
   userBlocks,
   users,
   type User,
@@ -212,6 +214,8 @@ export async function exportAccountData(db: Database, user: User): Promise<Recor
     .from(reports)
     .where(eq(reports.reporterId, user.id));
   const blocks = await db.select().from(userBlocks).where(eq(userBlocks.blockerId, user.id));
+  const cases = await db.select().from(safetyCases).where(eq(safetyCases.userId, user.id));
+  const yourNotifications = await db.select().from(notifications).where(eq(notifications.userId, user.id));
   const activity = await db
     .select({ action: auditLogs.action, createdAt: auditLogs.createdAt })
     .from(auditLogs)
@@ -232,6 +236,8 @@ export async function exportAccountData(db: Database, user: User): Promise<Recor
     savedAndPassedProfiles: reactions,
     reportsYouFiled: filedReports,
     membersYouBlocked: blocks,
+    safetyRequestsAndAppeals: cases,
+    notifications: yourNotifications,
     yourActivityLog: activity,
   };
 }
@@ -270,6 +276,7 @@ export async function purgeDeletedAccountData(db: Database, userId: string): Pro
   await db.delete(linkInvites).where(eq(linkInvites.childId, userId));
   await db.delete(authTokens).where(eq(authTokens.userId, userId));
   await db.delete(userBlocks).where(or(eq(userBlocks.blockerId, userId), eq(userBlocks.blockedId, userId)));
+  await db.delete(notifications).where(eq(notifications.userId, userId));
 }
 
 export async function deleteAccount(db: Database, user: User, input: DeleteAccountInput): Promise<void> {
@@ -327,4 +334,10 @@ export async function deleteAccount(db: Database, user: User, input: DeleteAccou
   await purgeDeletedAccountData(db, user.id);
   await recordAudit(db, { actorId: user.id, targetId: user.id, action: "ACCOUNT_DELETED" });
   await sendEmail({ to: originalEmail, ...emailTemplates.accountDeleted() });
+}
+
+// ─── Preferences ──────────────────────────────────────────────────────────────
+
+export async function setEmailNotifications(db: Database, user: User, enabled: boolean): Promise<void> {
+  await db.update(users).set({ notifyEmail: enabled, updatedAt: new Date() }).where(eq(users.id, user.id));
 }

@@ -6,6 +6,8 @@ import {
   accountActionSchema,
   blockSchema,
   changePasswordSchema,
+  markNotificationsReadSchema,
+  notificationPrefsSchema,
   createSafetyCaseSchema,
   resolveSafetyCaseSchema,
   restrictedAppealSchema,
@@ -48,6 +50,7 @@ import {
   requestPasswordReset,
   resetPassword,
   sendVerificationEmail,
+  setEmailNotifications,
   signOutEverywhere,
   verifyEmail,
 } from "./actions/account.js";
@@ -99,6 +102,7 @@ import { getDatabase, getDb } from "./db.js";
 import { AppError, errorMiddleware, errors, parseInput, route, uuidParam } from "./http.js";
 import { emailConfigured } from "./email.js";
 import { pendingMigrations } from "./migrations.js";
+import { listNotifications, markNotificationsRead } from "./notifications.js";
 import { enforceRateLimit } from "./rate-limit.js";
 
 function clientIp(req: Request): string {
@@ -234,6 +238,27 @@ export function createApp(): express.Express {
   // ── Current user ──────────────────────────────────────────────────────────
   app.get("/api/me", ...authed, route(async (req) => getSelf(await getDb(), actor(req).id)));
   app.get("/api/me/summary", ...member, route(async (req) => getActivitySummary(await getDb(), actor(req))));
+
+  // ── Notifications ─────────────────────────────────────────────────────────
+  app.get("/api/notifications", ...authed, route(async (req) => listNotifications(await getDb(), actor(req).id)));
+  app.post(
+    "/api/notifications/read",
+    ...authed,
+    route(async (req) => {
+      const { ids } = parseInput(markNotificationsReadSchema, req.body ?? {});
+      await markNotificationsRead(await getDb(), actor(req).id, ids);
+      return { ok: true };
+    }),
+  );
+  app.put(
+    "/api/me/notifications",
+    ...authed,
+    route(async (req) => {
+      const db = await getDb();
+      await setEmailNotifications(db, actor(req), parseInput(notificationPrefsSchema, req.body).email);
+      return getSelf(db, actor(req).id);
+    }),
+  );
 
   app.post(
     "/api/me/onboarding",

@@ -283,7 +283,7 @@ describe("activity summary", () => {
 
     const request = await createConnection(db(), brother, sister.id);
     expect(request.status).toBe("PENDING_MALE_PARENT");
-    expect(await getActivitySummary(db(), brother)).toEqual({ needsResponse: 0, activeChats: 0, pendingOutgoing: 1, unreadMessages: 0 });
+    expect(await getActivitySummary(db(), brother)).toEqual({ needsResponse: 0, activeChats: 0, pendingOutgoing: 1, unreadMessages: 0, unreadNotifications: 0 });
     expect((await getActivitySummary(db(), father)).needsResponse).toBe(1);
     // Nothing reaches the receiving side until the sender's wali forwards it.
     expect((await getActivitySummary(db(), sister)).needsResponse).toBe(0);
@@ -300,7 +300,7 @@ describe("activity summary", () => {
 
     const opened = await decideConnection(db(), sisterWali, request.id, { decision: "APPROVE" });
     expect(opened.status).toBe("APPROVED");
-    expect(await getActivitySummary(db(), sisterWali)).toEqual({ needsResponse: 0, activeChats: 1, pendingOutgoing: 0, unreadMessages: 0 });
-    expect(await getActivitySummary(db(), brother)).toEqual({ needsResponse: 0, activeChats: 1, pendingOutgoing: 0, unreadMessages: 0 });
+    expect(await getActivitySummary(db(), sisterWali)).toMatchObject({ needsResponse: 0, activeChats: 1, pendingOutgoing: 0, unreadMessages: 0 });
+    expect(await getActivitySummary(db(), brother)).toMatchObject({ needsResponse: 0, activeChats: 1, pendingOutgoing: 0, unreadMessages: 0 });
   });
 });

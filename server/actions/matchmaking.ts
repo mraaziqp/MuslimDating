@@ -47,6 +47,8 @@ import { asNumber, rowsOf } from "../rows.js";
 import { cleanupStaleConnections } from "./cron.js";
 import { emailVerificationRequired } from "./account.js";
 import { isBlockedBetween } from "./safety.js";
+import { notifyConnectionEvent } from "./connection-notifications.js";
+import { countUnreadNotifications } from "../notifications.js";
 import { countAllUnread, totalUnread, unreadByConnection } from "./unread.js";
 
 const PENDING_STATUSES: ConnectionStatus[] = ["PENDING_MALE_PARENT", "PENDING_FEMALE_PARENT"];
@@ -343,6 +345,7 @@ export async function getActivitySummary(db: Database, actor: User): Promise<Act
     activeChats: asNumber(row?.active_chats),
     pendingOutgoing: asNumber(row?.pending_outgoing),
     unreadMessages: await countAllUnread(db, actor),
+    unreadNotifications: await countUnreadNotifications(db, actor.id),
   };
 }
 
@@ -503,6 +506,7 @@ export async function createConnection(db: Database, sender: User, receiverId: s
     action: "CONNECTION_REQUESTED",
     metadata: { connectionId: insertedId, status: initialStatus },
   });
+  await notifyConnectionEvent(db, await findConnection(db, insertedId), "AWAITING_DECISION", sender.id);
   return presentOne(db, sender, insertedId);
 }
 
@@ -520,7 +524,7 @@ export async function decideConnection(
 
   if (input.decision === "REJECT") {
     if (!view.canDecline) throw errors.forbidden("You cannot decline this request.", "NOT_ALLOWED");
-    await transition(db, conn, {
+    const declined = await transition(db, conn, {
       status: "REJECTED",
       closedBy: actor.id,
       closedReason: `DECLINED_BY_${view.perspective}`,
@@ -531,12 +535,13 @@ export async function decideConnection(
       action: "CONNECTION_REJECTED",
       metadata: { connectionId: conn.id, fromStatus: conn.status, perspective: view.perspective },
     });
+    await notifyConnectionEvent(db, declined, "DECLINED", actor.id, conn.status);
     return presentOne(db, actor, conn.id);
   }
 
   if (conn.status === "PENDING_MALE_PARENT") {
     if (!view.canGuardianDecide) throw errors.forbidden("Only the sender's wali can approve this stage.", "NOT_ALLOWED");
-    await transition(db, conn, {
+    const forwarded = await transition(db, conn, {
       status: "PENDING_FEMALE_PARENT",
       senderGuardianApprovedBy: actor.id,
       senderGuardianApprovedAt: now,
@@ -547,6 +552,7 @@ export async function decideConnection(
       action: "CONNECTION_GUARDIAN_APPROVED",
       metadata: { connectionId: conn.id, side: "SENDER" },
     });
+    await notifyConnectionEvent(db, forwarded, "AWAITING_DECISION", actor.id);
     return presentOne(db, actor, conn.id);
   }
 
@@ -598,7 +604,7 @@ export async function decideConnection(
     patch.mahramId = mahramId;
   }
 
-  await transition(db, conn, patch);
+  const decided = await transition(db, conn, patch);
   await recordAudit(db, {
     actorId: actor.id,
     targetId: conn.receiverId,
@@ -612,6 +618,7 @@ export async function decideConnection(
       action: "CONNECTION_APPROVED",
       metadata: { connectionId: conn.id, receiverId: conn.receiverId, mahramId },
     });
+    await notifyConnectionEvent(db, decided, "APPROVED", actor.id);
   }
   return presentOne(db, actor, conn.id);
 }
@@ -637,7 +644,7 @@ export async function terminateConnection(
 ): Promise<ConnectionView> {
   const { conn, view } = await resolveConnection(db, actor, connectionId);
   if (!view.canTerminate) throw errors.forbidden("Only an active chat can be ended.", "NOT_ALLOWED");
-  await transition(db, conn, {
+  const ended = await transition(db, conn, {
     status: "TERMINATED",
     closedBy: actor.id,
     closedReason: reason?.trim() ? `ENDED_BY_${view.perspective}: ${reason.trim()}` : `ENDED_BY_${view.perspective}`,
@@ -648,6 +655,7 @@ export async function terminateConnection(
     action: "CONNECTION_TERMINATED",
     metadata: { connectionId: conn.id, perspective: view.perspective, reason: reason ?? null },
   });
+  await notifyConnectionEvent(db, ended, "ENDED", actor.id);
   return presentOne(db, actor, conn.id);
 }
 

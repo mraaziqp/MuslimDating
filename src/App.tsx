@@ -28,6 +28,7 @@ const UnauthorizedPage = named(() => import("./pages/StatusPages"), "Unauthorize
 const NotFoundPage = named(() => import("./pages/StatusPages"), "NotFoundPage");
 const SettingsPage = named(() => import("./pages/SettingsPage"), "SettingsPage");
 const SafetyPage = named(() => import("./pages/SafetyPage"), "SafetyPage");
+const NotificationsPage = named(() => import("./pages/NotificationsPage"), "NotificationsPage");
 const AppealPage = named(() => import("./pages/SafetyPage"), "AppealPage");
 const VerifyEmailPage = named(() => import("./pages/AccountPages"), "VerifyEmailPage");
 const ForgotPasswordPage = named(() => import("./pages/AccountPages"), "ForgotPasswordPage");
@@ -106,6 +107,14 @@ export default function App() {
                   <Route path="/privacy" element={<PrivacyPage />} />
                   <Route path="/terms" element={<TermsPage />} />
                   <Route path="/appeal" element={<AppealPage />} />
+                  <Route
+                    path="/notifications"
+                    element={
+                      <RequireAuth>
+                        <NotificationsPage />
+                      </RequireAuth>
+                    }
+                  />
                   <Route
                     path="/safety"
                     element={

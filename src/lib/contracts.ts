@@ -34,6 +34,7 @@ import {
   REPORT_SEVERITIES,
   SAFETY_CASE_SUBJECTS,
   SELF_SELECTABLE_ROLES,
+  type NotificationKind,
   type PrivacyFieldKey,
   type ReactionKind,
   type ReportCategory,
@@ -91,6 +92,26 @@ export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export const acceptTermsSchema = z.object({ version: z.string().trim().min(1).max(40) });
 
 export const blockSchema = z.object({ blocked: z.boolean() });
+
+// ─── Notifications ───────────────────────────────────────────────────────────
+
+export const markNotificationsReadSchema = z.object({ ids: z.array(z.uuid()).max(100).optional() });
+export const notificationPrefsSchema = z.object({ email: z.boolean() });
+
+export interface NotificationView {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  link: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface NotificationList {
+  items: NotificationView[];
+  unread: number;
+}
 
 export interface BlockedMember {
   id: string;
@@ -370,6 +391,8 @@ export interface SelfUser {
   emailVerified: boolean;
   /** Version of the terms & privacy notice the member accepted; null if never. */
   termsVersion: string | null;
+  /** Activity emails on (in-app notifications always appear). */
+  notifyEmail: boolean;
   authProvider: "password" | "google";
   createdAt: string;
 }
@@ -453,6 +476,7 @@ export interface ActivitySummary {
   pendingOutgoing: number;
   /** Messages from others that arrived since this user last opened each chat room. */
   unreadMessages: number;
+  unreadNotifications: number;
 }
 
 export interface PersonBrief {

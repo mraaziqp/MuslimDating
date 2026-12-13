@@ -1,6 +1,7 @@
 import type {
   BlockedMember,
   CreateSafetyCaseInput,
+  NotificationList,
   ResolveSafetyCaseInput,
   SafetyCaseView,
   SafetyOverview,
@@ -184,6 +185,9 @@ export const api = {
   setBlocked: (memberId: string, blocked: boolean) =>
     request<{ ok: true }>("PUT", `/api/blocks/${memberId}`, { blocked }),
   summary: () => request<ActivitySummary>("GET", "/api/me/summary"),
+  notifications: () => request<NotificationList>("GET", "/api/notifications"),
+  markNotificationsRead: (ids?: string[]) => request<{ ok: true }>("POST", "/api/notifications/read", ids ? { ids } : {}),
+  setEmailNotifications: (email: boolean) => request<SelfUser>("PUT", "/api/me/notifications", { email }),
   completeOnboarding: (input: OnboardingInput) => request<SelfUser>("POST", "/api/me/onboarding", input),
   updateProfile: (input: ProfileUpdateInput) => request<SelfUser>("PATCH", "/api/me/profile", input),
   uploadPhoto: (input: PhotoUploadInput) => request<SelfUser>("PUT", "/api/me/photo", input, { timeoutMs: 60_000 }),

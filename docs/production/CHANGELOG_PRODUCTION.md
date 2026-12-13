@@ -26,6 +26,17 @@
 - Admin moderation queue: sorted by severity, shows category, the reported message, who reviewed it and the action taken; new "Appeals & help requests" column. Overturning an account appeal reinstates the account (audited).
 - Migration `0007_safety_centre` (additive: report columns, `safety_cases` table).
 
+### Notifications
+- In-app notifications with a bell (unread count) in the top bar and a `/notifications` page: new request, wali approval needed, request not taken forward, chat opened, new message, chat closing soon, chat closed, safety-team reply.
+- Emails for the ones that need action, sent through the existing email adapter. **Emails never contain names or message text.** Message emails are limited to one per chat until it is opened, and skipped while the member is active in the app. Members can turn emails off under Account & privacy.
+- "Closes soon" warning once a chat has been quiet for a day (at least a day's notice before the 3-day close); only the two members' messages reset it, as before.
+- Opening a chat clears its notifications. Read notifications are deleted after 60 days, all after 180. Notifications are included in the data export and removed on account deletion.
+- Migration `0008_notifications` (additive: `notifications` table, `users.notify_email`, `connections.closing_warned_at`).
+
+### Installable app (PWA)
+- Service worker (`public/sw.js`): caches only the app's own static files. **Nothing under `/api/` is ever cached.** When the network is gone, pages show an offline screen.
+- App icons regenerated from the emerald SVG (192, 512, maskable 512, Apple touch), favicon updated, manifest gains a separate maskable icon and shortcuts (Chats, Notifications).
+
 ### Experience
 - Compatibility: the "% in common" score is gone. Cards show the strongest shared point; the profile sheet lists what you share and, neutrally, what is worth discussing. Only details both members share (including the viewer's own hidden fields) are compared.
 - Accurate chaperone wording: every chat opens with a mahram in the family lounge; the Direct room is described as private to the couple; "Wali / Mahram" labels corrected to "Mahram".
