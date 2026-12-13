@@ -7,8 +7,8 @@ unless marked ✅.
 
 | # | What | Where | Why / what breaks without it |
 |---|---|---|---|
-| 1 | **Run migration `0006_account_security_and_safety`** against Neon *before* deploying this branch. It is additive (new columns with defaults, new tables, a new trigger) plus one backfill marking Google accounts as email-verified. | `DATABASE_URL=… npm run db:migrate` (see DEPLOYMENT_RUNBOOK.md) | The new code reads `session_version`; without the column every authenticated request fails with `SCHEMA_OUT_OF_DATE`. |
-| 1b | **Run migration `0007_safety_centre`** in the same step (same command applies all pending migrations). Additive only: new nullable/defaulted columns on `reports`, a new `safety_cases` table. | as above | Reporting, the Safety Centre and the moderation queue fail with `SCHEMA_OUT_OF_DATE`. |
+| 1 | ✅ Done 13 Dec 2026 (after a `pg_dump` backup). **Run migration `0006_account_security_and_safety`** against Neon *before* deploying this branch. It is additive (new columns with defaults, new tables, a new trigger) plus one backfill marking Google accounts as email-verified. | `DATABASE_URL=… npm run db:migrate` (see DEPLOYMENT_RUNBOOK.md) | The new code reads `session_version`; without the column every authenticated request fails with `SCHEMA_OUT_OF_DATE`. |
+| 1b | ✅ Done 13 Dec 2026. **Run migration `0007_safety_centre`** in the same step (same command applies all pending migrations). Additive only: new nullable/defaulted columns on `reports`, a new `safety_cases` table. | as above | Reporting, the Safety Centre and the moderation queue fail with `SCHEMA_OUT_OF_DATE`. |
 | 2 | **Set `APP_URL`** = `https://muslim-dating.vercel.app` (or the final domain). | Vercel → Project → Settings → Environment Variables (Production) | Links in verification and reset emails. Falls back to the vercel.app address in production. |
 
 ## To switch on email (verification, password reset, security notices)

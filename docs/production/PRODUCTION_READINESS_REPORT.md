@@ -105,7 +105,7 @@ draft legal pages, and the emerald/cream visual direction with a display serif.
 
 ## Beta blockers (in order)
 
-1. Run migrations 0006 and 0007 on Neon, deploy this branch (owner approval).
+1. ~~Run migrations 0006 and 0007 on Neon~~ (done 13 Dec 2026, backup taken first). Deploy this branch once Vercel's fair-use block is lifted.
 2. Connect email (Resend) and test verification + reset on production; then require verification.
 3. Complete and legally review `/privacy` and `/terms`.
 4. ~~Decide the Direct-room policy~~ (decided; copy corrected). Adviser review of the readiness module.
