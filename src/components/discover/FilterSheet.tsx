@@ -110,7 +110,7 @@ export function FilterSheet({ open, onOpenChange, filters, onChange, resultCount
                   className={cn(
                     "h-9 rounded-full border px-3 text-xs font-medium transition-colors",
                     filters.location === city
-                      ? "border-rose-600 bg-rose-600 text-white"
+                      ? "border-brand-600 bg-brand-600 text-white"
                       : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100",
                   )}
                 >
@@ -234,7 +234,7 @@ export function FilterSheet({ open, onOpenChange, filters, onChange, resultCount
           <Button variant="ghost" onClick={() => onChange(EMPTY_FILTERS)} className="text-slate-600">
             <RotateCcw /> Reset
           </Button>
-          <Button onClick={() => onOpenChange(false)} className="h-9 bg-rose-600 px-4 text-white hover:bg-rose-700">
+          <Button onClick={() => onOpenChange(false)} className="h-9 bg-brand-600 px-4 text-white hover:bg-brand-700">
             {resultCount === null ? "Show results" : `Show ${resultCount} ${resultCount === 1 ? "profile" : "profiles"}`}
           </Button>
         </DialogFooter>

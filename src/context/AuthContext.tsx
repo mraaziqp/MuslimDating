@@ -5,6 +5,29 @@ import type { SelfUser } from "../lib/contracts";
 import { auth, googleProvider } from "../lib/firebase";
 
 const SESSION_KEY = "nikahpath_session";
+const APPEAL_KEY = "nikahpath_appeal";
+
+/** A token that lets a suspended/banned member file an appeal (kept for this tab only). */
+export function readAppealToken(): string | null {
+  try {
+    return sessionStorage.getItem(APPEAL_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeAppealToken(token: string | null): void {
+  try {
+    if (token) sessionStorage.setItem(APPEAL_KEY, token);
+    else sessionStorage.removeItem(APPEAL_KEY);
+  } catch {
+    // Storage unavailable; the member can sign in again to appeal.
+  }
+}
+
+function isRestricted(err: unknown): err is ApiError {
+  return err instanceof ApiError && (err.code === "ACCOUNT_BANNED" || err.code === "ACCOUNT_SUSPENDED");
+}
 
 type AuthStatus = "loading" | "authenticated" | "anonymous";
 
@@ -14,7 +37,10 @@ export interface AuthContextValue {
   /** Shown when the server reports the account as banned or suspended. */
   blockedMessage: string | null;
   loginWithPassword: (email: string, password: string) => Promise<SelfUser>;
+  /** Only call once the member has ticked the terms & privacy notice; consent is recorded. */
   registerWithPassword: (email: string, password: string) => Promise<SelfUser>;
+  /** Stores a session token re-issued by the server (e.g. after a password change). */
+  replaceSessionToken: (token: string) => void;
   signInWithGoogle: () => Promise<SelfUser>;
   logout: () => Promise<void>;
   /** Re-validates the session with the server and returns the fresh user. */
@@ -54,14 +80,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("anonymous");
   }, []);
 
+  /** Keeps whatever token can still reach the appeal endpoint before the session is cleared. */
+  const rememberRestriction = useCallback(async (err: ApiError, googleToken?: string | null) => {
+    const token =
+      err.details?.appealToken?.[0] ??
+      googleToken ??
+      (auth.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : readSession());
+    writeAppealToken(token);
+    setBlockedMessage(err.message);
+  }, []);
+
   const handleAuthError = useCallback(
     async (err: unknown) => {
-      if (err instanceof ApiError && (err.code === "ACCOUNT_BANNED" || err.code === "ACCOUNT_SUSPENDED")) {
-        setBlockedMessage(err.message);
-      }
+      if (isRestricted(err)) await rememberRestriction(err);
       await clearSession();
     },
-    [clearSession],
+    [clearSession, rememberRestriction],
   );
 
   useEffect(() => {
@@ -97,17 +131,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [handleAuthError]);
 
   const loginWithPassword = useCallback(async (identifier: string, password: string) => {
-    const { token, user: fresh } = await api.login({ identifier, password });
+    let response: Awaited<ReturnType<typeof api.login>>;
+    try {
+      response = await api.login({ identifier, password });
+    } catch (err) {
+      if (isRestricted(err)) await rememberRestriction(err, null);
+      throw err;
+    }
+    const { token, user: fresh } = response;
     if (auth.currentUser) await signOut(auth);
     writeSession(token);
     setBlockedMessage(null);
+    writeAppealToken(null);
     setUserState(fresh);
     setStatus("authenticated");
     return fresh;
-  }, []);
+  }, [rememberRestriction]);
 
   const registerWithPassword = useCallback(async (email: string, password: string) => {
-    const { token, user: fresh } = await api.register({ email, password });
+    const { token, user: fresh } = await api.register({ email, password, acceptTerms: true });
     if (auth.currentUser) await signOut(auth);
     writeSession(token);
     setUserState(fresh);
@@ -118,16 +160,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithGoogle = useCallback(async () => {
     const credential = await signInWithPopup(auth, googleProvider);
     writeSession(null);
+    const idToken = await credential.user.getIdToken();
     try {
-      const fresh = await api.firebaseSignIn(await credential.user.getIdToken());
+      const fresh = await api.firebaseSignIn(idToken);
       setBlockedMessage(null);
+      writeAppealToken(null);
       setUserState(fresh);
       setStatus("authenticated");
       return fresh;
     } catch (err) {
+      if (isRestricted(err)) await rememberRestriction(err, idToken);
       await signOut(auth).catch(() => undefined);
       throw err;
     }
+  }, [rememberRestriction]);
+
+  const replaceSessionToken = useCallback((token: string) => {
+    if (readSession()) writeSession(token);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -149,13 +198,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       blockedMessage,
       loginWithPassword,
       registerWithPassword,
+      replaceSessionToken,
       signInWithGoogle,
       logout: clearSession,
       refresh,
       setUser: setUserState,
       dismissBlocked: () => setBlockedMessage(null),
     }),
-    [status, user, blockedMessage, loginWithPassword, registerWithPassword, signInWithGoogle, clearSession, refresh],
+    [
+      status,
+      user,
+      blockedMessage,
+      loginWithPassword,
+      registerWithPassword,
+      replaceSessionToken,
+      signInWithGoogle,
+      clearSession,
+      refresh,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

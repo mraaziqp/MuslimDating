@@ -28,7 +28,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="rounded-lg bg-rose-600 px-4 py-2 font-medium text-white hover:bg-rose-700"
+          className="rounded-lg bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700"
         >
           Reload NikahPath
         </button>

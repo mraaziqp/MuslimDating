@@ -45,7 +45,7 @@ export const READINESS_MODULES: readonly ReadinessModule[] = [
         heading: "Modesty and boundaries",
         paragraphs: [
           "Allah instructs believing men and women to lower their gaze and guard their modesty (Surah an-Nur, 24:30–31). This shapes how we communicate: respectfully, purposefully, and without flirtation.",
-          "The Prophet ﷺ warned against a man and a woman being alone together in seclusion (khalwa). That is why every conversation on NikahPath is chaperoned by a mahram, and why photos stay private until both of you consent.",
+          "The Prophet ﷺ warned against a man and a woman being alone together in seclusion (khalwa). That is why every NikahPath chat opens with a family lounge where a mahram is present, and why photos stay private until both of you consent. The two of you also have a private direct room: use it as you would a conversation your family could read.",
         ],
       },
       {
@@ -72,7 +72,7 @@ export const READINESS_MODULES: readonly ReadinessModule[] = [
     ],
     quiz: [
       {
-        question: "Why is every NikahPath conversation chaperoned by a mahram?",
+        question: "Why does a mahram join the family lounge of every NikahPath chat?",
         options: [
           "To prevent inappropriate seclusion (khalwa) and keep interactions within Islamic boundaries",
           "To check spelling and grammar",

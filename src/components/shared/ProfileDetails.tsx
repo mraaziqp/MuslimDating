@@ -8,7 +8,7 @@ import { Badge } from "../ui/badge";
 function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: string | number | null }) {
   return (
     <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3">
-      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase [&_svg]:size-3.5 [&_svg]:text-rose-500">
+      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase [&_svg]:size-3.5 [&_svg]:text-brand-500">
         {icon}
         {label}
       </div>
@@ -44,7 +44,7 @@ export function ProfileDetails({ profile }: { profile: PublicProfile }) {
         {fact("languages", <Languages />, "Languages", profile.languages.join(", "))}
       </div>
 
-      {profile.bio && <p className="rounded-xl bg-rose-50/60 p-3 text-sm leading-relaxed text-slate-700 italic">“{profile.bio}”</p>}
+      {profile.bio && <p className="rounded-xl bg-brand-50/60 p-3 text-sm leading-relaxed text-slate-700 italic">“{profile.bio}”</p>}
 
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="flex items-center gap-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase">

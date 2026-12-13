@@ -13,7 +13,7 @@ import { NativeSelect } from "../ui/native-select";
 const PAGE_SIZE = 50;
 
 function actionTone(action: string): string {
-  if (/BANNED|SUSPENDED|PHOTO_REMOVED|ROLE_RESET|REPORT_CREATED/.test(action)) return "border-rose-200 bg-rose-50 text-rose-700";
+  if (/BANNED|SUSPENDED|PHOTO_REMOVED|ROLE_RESET|REPORT_CREATED/.test(action)) return "border-red-200 bg-red-50 text-red-700";
   if (/TERMINATED|REJECTED|WITHDRAWN|UNLINKED/.test(action)) return "border-amber-200 bg-amber-50 text-amber-800";
   if (/APPROVED|ACCEPTED|REINSTATED|LINKED|COMPLETED|EXPIRED/.test(action)) return "border-emerald-200 bg-emerald-50 text-emerald-700";
   return "border-slate-200 bg-slate-50 text-slate-600";

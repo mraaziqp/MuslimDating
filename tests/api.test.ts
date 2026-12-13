@@ -40,7 +40,8 @@ describe("HTTP API security boundary", () => {
   it("reports health", async () => {
     const res = await call("/api/health");
     expect(res.status).toBe(200);
-    expect(res.body.database).toBe("pglite");
+    // Configuration details are only for callers holding CRON_SECRET.
+    expect(res.body).toEqual({ ok: true });
   });
 
   it("requires a verified bearer token (no more client-supplied firebaseUid)", async () => {
@@ -169,7 +170,7 @@ describe("HTTP API security boundary", () => {
     expect((await call("/api/seekers/passes", { method: "DELETE", token: him.token })).body).toEqual({ restored: 1 });
 
     const summary = await call("/api/me/summary", { token: him.token });
-    expect(summary.body).toEqual({ needsResponse: 0, activeChats: 0, pendingOutgoing: 0, unreadMessages: 0 });
+    expect(summary.body).toEqual({ needsResponse: 0, activeChats: 0, pendingOutgoing: 0, unreadMessages: 0, unreadNotifications: 0 });
   });
 
   it("protects the cron endpoint", async () => {

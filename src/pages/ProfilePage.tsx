@@ -152,7 +152,7 @@ function EditProfile({ user, onSaved }: { user: SelfUser; onSaved: (user: SelfUs
             placeholder="A short introduction and what you hope for in a spouse…"
           />
         </div>
-        <Button onClick={() => void save()} disabled={saving} className="w-full bg-rose-600 text-white hover:bg-rose-700">
+        <Button onClick={() => void save()} disabled={saving} className="w-full bg-brand-600 text-white hover:bg-brand-700">
           <Save /> {saving ? "Saving…" : "Save changes"}
         </Button>
       </CardContent>
@@ -201,10 +201,10 @@ function PhotoAndPrivacy({ user, onSaved }: { user: SelfUser; onSaved: (user: Se
       <Card className="border-none shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Camera className="size-4 text-rose-500" /> Profile photo
+            <Camera className="size-4 text-brand-500" /> Profile photo
           </CardTitle>
           <CardDescription>
-            Photos are stored privately and never shown in full until both of you consent inside an approved, chaperoned chat.
+            Photos are stored privately and never shown in full until both of you consent inside an approved chat.
             Location metadata is stripped on upload.
           </CardDescription>
         </CardHeader>
@@ -225,7 +225,7 @@ function PhotoAndPrivacy({ user, onSaved }: { user: SelfUser; onSaved: (user: Se
               className="hidden"
               onChange={(e) => void upload(e.target.files?.[0])}
             />
-            <Button disabled={uploading} onClick={() => fileInput.current?.click()} className="bg-rose-600 text-white hover:bg-rose-700">
+            <Button disabled={uploading} onClick={() => fileInput.current?.click()} className="bg-brand-600 text-white hover:bg-brand-700">
               <Camera /> {uploading ? "Uploading…" : user.hasPhoto ? "Replace photo" : "Upload photo"}
             </Button>
             {user.hasPhoto && (
@@ -250,7 +250,7 @@ function PhotoAndPrivacy({ user, onSaved }: { user: SelfUser; onSaved: (user: Se
       <Card className="border-none shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Lock className="size-4 text-rose-500" /> Privacy controls
+            <Lock className="size-4 text-brand-500" /> Privacy controls
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -321,7 +321,7 @@ export function ProfilePage() {
         description={user.email}
         actions={
           <>
-            <Badge variant="secondary" className="h-7 bg-rose-100 px-3 text-rose-700">
+            <Badge variant="secondary" className="h-7 bg-brand-100 px-3 text-brand-700">
               {ROLE_LABELS[user.role]}
             </Badge>
             {user.readinessCompleted && (

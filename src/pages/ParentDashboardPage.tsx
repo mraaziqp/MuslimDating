@@ -57,7 +57,7 @@ export function ParentDashboardPage() {
         title="Wali dashboard"
         description="Review suitors, approve connections, and assign a mahram before any conversation begins."
         actions={
-          <Badge variant="secondary" className="h-7 bg-rose-100 px-3 text-rose-700">
+          <Badge variant="secondary" className="h-7 bg-brand-100 px-3 text-brand-700">
             <ShieldAlert /> {pending.length} awaiting your decision
           </Badge>
         }
@@ -66,7 +66,7 @@ export function ParentDashboardPage() {
       <section className="rounded-2xl border border-slate-100 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex min-w-0 items-center gap-2 font-semibold text-slate-800">
-            <Users className="size-4 shrink-0 text-rose-500" /> Under your guardianship
+            <Users className="size-4 shrink-0 text-brand-500" /> Under your guardianship
           </h2>
           <Link to="/family" className={buttonVariants({ variant: "outline", size: "sm" })}>
             Link a family member
@@ -110,7 +110,7 @@ export function ParentDashboardPage() {
           {list(inProgress, "Nothing in progress")}
         </TabsContent>
         <TabsContent value="active" className="mt-4">
-          {list(active, "No active chaperoned chats")}
+          {list(active, "No active chats")}
         </TabsContent>
         <TabsContent value="history" className="mt-4">
           {list(history, "No past decisions yet")}

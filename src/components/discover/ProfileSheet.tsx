@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bookmark, BookmarkCheck, CheckCircle2, Flag, Heart, Lock, MapPin, ShieldCheck, StickyNote, Users, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, Ban, CheckCircle2, Flag, Heart, Lock, MapPin, MessageCircleQuestion, ShieldCheck, StickyNote, Users, X } from "lucide-react";
 import type { Compatibility } from "../../lib/compatibility";
 import type { DiscoverProfile } from "../../lib/contracts";
 import { ProfileDetails } from "../shared/ProfileDetails";
@@ -7,6 +7,7 @@ import { Button } from "../ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
+import { cn } from "../../lib/utils";
 import { ProfileVisual } from "./ProfileVisual";
 
 interface ProfileSheetProps {
@@ -19,6 +20,8 @@ interface ProfileSheetProps {
   /** Present for members who can keep a shortlist; called with the edited text when the note box loses focus. */
   onSaveNote?: (profile: DiscoverProfile, text: string) => void;
   onReport: (profile: DiscoverProfile) => void;
+  /** Absent for viewers who cannot block (administrators previewing discovery). */
+  onBlock?: (profile: DiscoverProfile) => void;
   /** Why a request cannot be sent right now, if it cannot. */
   blockedReason: string | null;
   busy: boolean;
@@ -57,6 +60,7 @@ export function ProfileSheet({
   onToggleSave,
   onSaveNote,
   onReport,
+  onBlock,
   blockedReason,
   busy,
 }: ProfileSheetProps) {
@@ -93,29 +97,35 @@ export function ProfileSheet({
           </div>
 
           <div className="space-y-5 p-5">
-            {compatibility && (compatibility.score !== null || compatibility.reasons.length > 0) && (
-              <section className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-bold text-emerald-900">What you have in common</h3>
-                  {compatibility.score !== null && (
-                    <span className="text-lg font-extrabold text-emerald-700">{compatibility.score}%</span>
-                  )}
-                </div>
-                {compatibility.score !== null && (
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-emerald-100">
-                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${compatibility.score}%` }} />
-                  </div>
-                )}
+            {compatibility && (compatibility.reasons.length > 0 || compatibility.toDiscuss.length > 0) && (
+              <section className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4">
                 {compatibility.reasons.length > 0 && (
-                  <ul className="mt-3 space-y-1.5">
-                    {compatibility.reasons.map((reason) => (
-                      <li key={reason} className="flex items-start gap-2 text-sm text-emerald-900">
-                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" /> {reason}
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    <h3 className="text-sm font-bold text-brand-900">What you have in common</h3>
+                    <ul className="mt-2 space-y-1.5">
+                      {compatibility.reasons.map((reason) => (
+                        <li key={reason} className="flex items-start gap-2 text-sm text-brand-900">
+                          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand-600" /> {reason}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 )}
-                <p className="mt-3 text-xs text-emerald-800/70">
+                {compatibility.toDiscuss.length > 0 && (
+                  <>
+                    <h3 className={cn("text-sm font-bold text-slate-800", compatibility.reasons.length > 0 && "mt-4")}>
+                      Worth discussing
+                    </h3>
+                    <ul className="mt-2 space-y-1.5">
+                      {compatibility.toDiscuss.map((note) => (
+                        <li key={note} className="flex items-start gap-2 text-sm text-slate-700">
+                          <MessageCircleQuestion className="mt-0.5 size-4 shrink-0 text-gold-600" /> {note}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <p className="mt-3 text-xs text-brand-800/70">
                   Compared only on details you have both chosen to share. A guide for conversation, not a verdict.
                 </p>
               </section>
@@ -140,13 +150,24 @@ export function ProfileSheet({
               )}
             </section>
 
-            <button
-              type="button"
-              onClick={() => onReport(profile)}
-              className="mx-auto flex h-9 items-center gap-1.5 rounded-full px-3 text-xs text-slate-400 hover:bg-slate-50 hover:text-slate-600"
-            >
-              <Flag className="size-3.5" /> Report this profile
-            </button>
+            <div className="flex items-center justify-center gap-1">
+              <button
+                type="button"
+                onClick={() => onReport(profile)}
+                className="flex h-9 items-center gap-1.5 rounded-full px-3 text-xs text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+              >
+                <Flag className="size-3.5" /> Report
+              </button>
+              {onBlock && (
+                <button
+                  type="button"
+                  onClick={() => onBlock(profile)}
+                  className="flex h-9 items-center gap-1.5 rounded-full px-3 text-xs text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+                >
+                  <Ban className="size-3.5" /> Block
+                </button>
+              )}
+            </div>
 
             {blockedReason && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{blockedReason}</p>}
           </div>
@@ -169,7 +190,7 @@ export function ProfileSheet({
               </Button>
             )}
             <Button
-              className="h-11 min-w-0 flex-1 shrink rounded-xl bg-rose-600 px-4 font-semibold text-white hover:bg-rose-700"
+              className="h-11 min-w-0 flex-1 shrink rounded-xl bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700"
               disabled={busy || blockedReason !== null}
               onClick={() => onInterested(profile)}
             >

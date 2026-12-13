@@ -1,0 +1,9 @@
+# Keep local-only files out of CLI deployments (mirrors .gitignore).
+node_modules
+dist
+build
+coverage
+.data
+.env*
+!.env.example
+*.log

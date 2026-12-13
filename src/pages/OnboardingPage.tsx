@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { PageLoader } from "../components/shared/PageState";
@@ -11,7 +11,7 @@ import { NativeSelect } from "../components/ui/native-select";
 import { Switch } from "../components/ui/switch";
 import { useAuth } from "../context/AuthContext";
 import { ApiError, api, errorMessage } from "../lib/api";
-import { ROLE_HOME } from "../lib/constants";
+import { CURRENT_TERMS_VERSION, ROLE_HOME } from "../lib/constants";
 import type { Gender, OnboardingInput, SelfUser } from "../lib/contracts";
 import { cn } from "../lib/utils";
 
@@ -71,10 +71,15 @@ function AuthCard() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (mode === "signup" && !acceptedTerms) {
+      toast.error("Please accept the Terms of Use and Privacy Notice to create an account.");
+      return;
+    }
     setBusy(true);
     try {
       if (mode === "signin") await loginWithPassword(email.trim(), password);
@@ -104,7 +109,7 @@ function AuthCard() {
   return (
     <Card className="border-none shadow-xl">
       <CardHeader className="text-center">
-        <CardTitle className="text-2xl font-bold text-rose-600 sm:text-3xl">Welcome to NikahPath</CardTitle>
+        <CardTitle className="font-display text-2xl font-semibold text-brand-900 sm:text-3xl">Welcome to NikahPath</CardTitle>
         <CardDescription>Begin your journey towards a halal union</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -165,7 +170,16 @@ function AuthCard() {
               </button>
             </div>
           </div>
-          <Button type="submit" disabled={busy} className="h-10 w-full bg-rose-600 font-semibold text-white hover:bg-rose-700">
+          {mode === "signin" ? (
+            <div className="flex justify-end">
+              <Link to="/forgot-password" className="text-sm font-medium text-brand-700 hover:underline">
+                Forgot password?
+              </Link>
+            </div>
+          ) : (
+            <TermsCheckbox id="signup-terms" checked={acceptedTerms} onChange={setAcceptedTerms} />
+          )}
+          <Button type="submit" disabled={busy} className="h-11 w-full bg-brand-700 font-semibold text-white hover:bg-brand-800">
             {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
           </Button>
         </form>
@@ -198,6 +212,8 @@ function ProfileSetup({ user }: { user: SelfUser }) {
   const [location, setLocation] = useState("");
   const [role, setRole] = useState<SelectableRole>("SOLO");
   const [vetting, setVetting] = useState(false);
+  const needsTerms = user.termsVersion !== CURRENT_TERMS_VERSION;
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const submit = async (event: FormEvent) => {
@@ -207,8 +223,13 @@ function ProfileSetup({ user }: { user: SelfUser }) {
       toast.error("Please enter an age between 18 and 99.");
       return;
     }
+    if (needsTerms && !acceptedTerms) {
+      toast.error("Please accept the Terms of Use and Privacy Notice to continue.");
+      return;
+    }
     setBusy(true);
     try {
+      if (needsTerms) await api.acceptTerms(CURRENT_TERMS_VERSION);
       const saved = await api.completeOnboarding({
         displayName: displayName.trim(),
         gender,
@@ -271,7 +292,7 @@ function ProfileSetup({ user }: { user: SelfUser }) {
                 key={option.value}
                 className={cn(
                   "flex cursor-pointer gap-3 rounded-xl border p-3 transition-colors",
-                  role === option.value ? "border-rose-300 bg-rose-50" : "border-slate-200 hover:bg-slate-50",
+                  role === option.value ? "border-brand-300 bg-brand-50" : "border-slate-200 hover:bg-slate-50",
                 )}
               >
                 <input
@@ -280,7 +301,7 @@ function ProfileSetup({ user }: { user: SelfUser }) {
                   value={option.value}
                   checked={role === option.value}
                   onChange={() => setRole(option.value)}
-                  className="mt-1 accent-rose-600"
+                  className="mt-1 accent-brand-600"
                 />
                 <span>
                   <span className="block text-sm font-semibold text-slate-900">{option.title}</span>
@@ -291,23 +312,24 @@ function ProfileSetup({ user }: { user: SelfUser }) {
           </fieldset>
 
           {role === "SOLO" && (
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-rose-100 bg-rose-50 p-3">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-brand-100 bg-brand-50 p-3">
               <div>
-                <Label className="text-rose-900">Wali vetting</Label>
-                <p className="text-xs text-rose-700">My wali approves my outgoing requests before they are sent.</p>
+                <Label className="text-brand-900">Wali vetting</Label>
+                <p className="text-xs text-brand-700">My wali approves my outgoing requests before they are sent.</p>
               </div>
               <Switch checked={vetting} onCheckedChange={(checked) => setVetting(checked)} />
             </div>
           )}
           {role === "DEPENDENT" && (
-            <p className="flex items-start gap-2 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">
+            <p className="flex items-start gap-2 rounded-xl bg-brand-50 p-3 text-xs text-brand-800">
               <ShieldCheck className="mt-0.5 size-4 shrink-0" />
               After setup, invite your wali from the Family page so they can approve your connections.
             </p>
           )}
         </CardContent>
         <CardFooter className="flex flex-col gap-2">
-          <Button type="submit" disabled={busy} className="h-10 w-full bg-rose-600 text-white hover:bg-rose-700">
+          {needsTerms && <TermsCheckbox id="setup-terms" checked={acceptedTerms} onChange={setAcceptedTerms} />}
+          <Button type="submit" disabled={busy} className="h-11 w-full bg-brand-700 text-white hover:bg-brand-800">
             {busy ? "Saving…" : "Complete setup"}
           </Button>
           <Button type="button" variant="ghost" className="w-full text-slate-500" onClick={() => void logout()}>
@@ -316,5 +338,31 @@ function ProfileSetup({ user }: { user: SelfUser }) {
         </CardFooter>
       </form>
     </Card>
+  );
+}
+
+/** Consent to the terms and to processing optional religious details (special personal information under POPIA). */
+function TermsCheckbox({ id, checked, onChange }: { id: string; checked: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <label htmlFor={id} className="flex cursor-pointer items-start gap-3 rounded-xl bg-cream-100 p-3 text-xs leading-relaxed text-slate-600">
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 size-4 shrink-0 accent-brand-700"
+      />
+      <span>
+        I am 18 or older and accept the{" "}
+        <Link to="/terms" target="_blank" className="font-medium text-brand-700 underline">
+          Terms of Use
+        </Link>{" "}
+        and{" "}
+        <Link to="/privacy" target="_blank" className="font-medium text-brand-700 underline">
+          Privacy Notice
+        </Link>
+        , including the use of any religious details I choose to share for matchmaking.
+      </span>
+    </label>
   );
 }

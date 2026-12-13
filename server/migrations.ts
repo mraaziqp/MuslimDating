@@ -355,6 +355,162 @@ export const MIGRATIONS: Migration[] = [
       addConstraint("profile_reactions", "chk_reactions_note_length", "CHECK (note IS NULL OR char_length(note) <= 500)"),
     ],
   },
+  {
+    // Additive only: new columns have safe defaults and nothing existing is rewritten
+    // except a backfill that marks Google accounts (verified by Google) as email-verified.
+    id: "0006_account_security_and_safety",
+    statements: [
+      // ── Session revocation, verification, consent, deletion ──
+      addColumn("users", "session_version integer NOT NULL DEFAULT 0"),
+      addColumn("users", "email_verified_at timestamptz"),
+      addColumn("users", "terms_version text"),
+      addColumn("users", "terms_accepted_at timestamptz"),
+      addColumn("users", "deleted_at timestamptz"),
+      `UPDATE users SET email_verified_at = created_at
+        WHERE email_verified_at IS NULL AND firebase_uid NOT LIKE 'local:%' AND firebase_uid NOT LIKE 'deleted:%';`,
+
+      // ── Single-use, hashed, expiring tokens (email verification, password reset) ──
+      `CREATE TABLE IF NOT EXISTS auth_tokens (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL,
+        purpose text NOT NULL,
+        token_hash text NOT NULL,
+        expires_at timestamptz NOT NULL,
+        used_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );`,
+      fk("auth_tokens", "user_id", "cascade"),
+      addConstraint("auth_tokens", "auth_tokens_token_hash_unique", "UNIQUE (token_hash)"),
+      addConstraint("auth_tokens", "chk_auth_tokens_purpose", "CHECK (purpose IN ('VERIFY_EMAIL', 'RESET_PASSWORD'))"),
+      "CREATE INDEX IF NOT EXISTS idx_auth_tokens_user_purpose ON auth_tokens USING btree (user_id, purpose);",
+
+      // ── Blocking (private; hides both members from each other everywhere) ──
+      `CREATE TABLE IF NOT EXISTS user_blocks (
+        blocker_id uuid NOT NULL,
+        blocked_id uuid NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT user_blocks_pk PRIMARY KEY (blocker_id, blocked_id)
+      );`,
+      fk("user_blocks", "blocker_id", "cascade"),
+      fk("user_blocks", "blocked_id", "cascade"),
+      addConstraint("user_blocks", "chk_user_blocks_not_self", "CHECK (blocker_id <> blocked_id)"),
+      "CREATE INDEX IF NOT EXISTS idx_user_blocks_blocked ON user_blocks USING btree (blocked_id);",
+
+      // ── Pending-request cap enforced atomically (was a read-then-insert check) ──
+      `CREATE OR REPLACE FUNCTION enforce_pending_request_limit() RETURNS trigger LANGUAGE plpgsql AS $$
+      DECLARE
+        pending integer;
+      BEGIN
+        IF NEW.status IN ('PENDING_MALE_PARENT', 'PENDING_FEMALE_PARENT') THEN
+          PERFORM pg_advisory_xact_lock(hashtextextended(NEW.sender_id::text, 11));
+          SELECT count(*) INTO pending FROM connections
+           WHERE sender_id = NEW.sender_id AND id <> NEW.id
+             AND status IN ('PENDING_MALE_PARENT', 'PENDING_FEMALE_PARENT');
+          IF pending >= 5 THEN
+            RAISE EXCEPTION 'PENDING_LIMIT: sender has % pending requests', pending
+              USING ERRCODE = 'check_violation';
+          END IF;
+        END IF;
+        RETURN NEW;
+      END $$;`,
+      "DROP TRIGGER IF EXISTS trg_connections_pending_limit ON connections;",
+      "CREATE TRIGGER trg_connections_pending_limit BEFORE INSERT ON connections FOR EACH ROW EXECUTE FUNCTION enforce_pending_request_limit();",
+    ],
+  },
+  {
+    // Additive: existing reports become category OTHER / severity MEDIUM.
+    id: "0007_safety_centre",
+    statements: [
+      // ── Richer reports: what kind of concern, how serious, which message ──
+      addColumn("reports", "category text NOT NULL DEFAULT 'OTHER'"),
+      addColumn("reports", "severity text NOT NULL DEFAULT 'MEDIUM'"),
+      addColumn("reports", "message_id uuid"),
+      // Evidence kept with the report, so it survives the sender deleting their account.
+      addColumn("reports", "message_excerpt text"),
+      addColumn("reports", "action_taken text"),
+      addColumn("reports", "reviewed_at timestamptz"),
+      addConstraint(
+        "reports",
+        "chk_reports_category",
+        "CHECK (category IN ('HARASSMENT', 'INAPPROPRIATE_CONTENT', 'IMPERSONATION', 'SCAM', 'SPAM', 'MISREPRESENTATION', 'UNDERAGE', 'SAFETY_THREAT', 'OTHER'))",
+      ),
+      addConstraint("reports", "chk_reports_severity", "CHECK (severity IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL'))"),
+      addConstraint(
+        "reports",
+        "reports_message_id_messages_id_fk",
+        "FOREIGN KEY (message_id) REFERENCES public.messages(id) ON DELETE set null ON UPDATE no action",
+      ),
+      addConstraint("reports", "chk_reports_excerpt_length", "CHECK (message_excerpt IS NULL OR char_length(message_excerpt) <= 2000)"),
+      "CREATE INDEX IF NOT EXISTS idx_reports_reporter ON reports USING btree (reporter_id, created_at);",
+
+      // ── Appeals and help requests, answered by the safety team ──
+      `CREATE TABLE IF NOT EXISTS safety_cases (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL,
+        kind text NOT NULL,
+        subject text NOT NULL,
+        message text NOT NULL,
+        status text NOT NULL DEFAULT 'OPEN',
+        outcome text,
+        response text,
+        handled_by uuid,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        resolved_at timestamptz
+      );`,
+      fk("safety_cases", "user_id", "cascade"),
+      fk("safety_cases", "handled_by", "set null"),
+      addConstraint("safety_cases", "chk_safety_cases_kind", "CHECK (kind IN ('APPEAL', 'HELP'))"),
+      addConstraint(
+        "safety_cases",
+        "chk_safety_cases_subject",
+        "CHECK (subject IN ('ACCOUNT_SUSPENDED', 'ACCOUNT_BANNED', 'PHOTO_REMOVED', 'ROLE_CHANGED', 'SAFETY_CONCERN', 'ACCOUNT_HELP', 'TECHNICAL', 'OTHER'))",
+      ),
+      addConstraint("safety_cases", "chk_safety_cases_status", "CHECK (status IN ('OPEN', 'RESOLVED'))"),
+      addConstraint("safety_cases", "chk_safety_cases_outcome", "CHECK (outcome IS NULL OR outcome IN ('UPHELD', 'OVERTURNED', 'ANSWERED'))"),
+      addConstraint("safety_cases", "chk_safety_cases_lengths", "CHECK (char_length(message) BETWEEN 10 AND 2000 AND (response IS NULL OR char_length(response) <= 2000))"),
+      "CREATE INDEX IF NOT EXISTS idx_safety_cases_status ON safety_cases USING btree (status, created_at);",
+      "CREATE INDEX IF NOT EXISTS idx_safety_cases_user ON safety_cases USING btree (user_id, created_at);",
+      // At most one open appeal per member at a time.
+      "CREATE UNIQUE INDEX IF NOT EXISTS uq_safety_cases_open_appeal ON safety_cases (user_id) WHERE kind = 'APPEAL' AND status = 'OPEN';",
+    ],
+  },
+  {
+    id: "0008_notifications",
+    statements: [
+      // ── In-app notifications (and the record of which ones were also emailed) ──
+      `CREATE TABLE IF NOT EXISTS notifications (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL,
+        kind text NOT NULL,
+        title text NOT NULL,
+        body text NOT NULL,
+        link text NOT NULL,
+        connection_id uuid,
+        emailed_at timestamptz,
+        read_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );`,
+      fk("notifications", "user_id", "cascade"),
+      addConstraint(
+        "notifications",
+        "notifications_connection_id_connections_id_fk",
+        "FOREIGN KEY (connection_id) REFERENCES public.connections(id) ON DELETE cascade ON UPDATE no action",
+      ),
+      addConstraint(
+        "notifications",
+        "chk_notifications_kind",
+        "CHECK (kind IN ('REQUEST_RECEIVED', 'WALI_APPROVAL_NEEDED', 'REQUEST_DECLINED', 'CHAT_OPENED', 'NEW_MESSAGE', 'CHAT_CLOSING_SOON', 'CHAT_CLOSED', 'SAFETY_CASE_REPLY'))",
+      ),
+      addConstraint("notifications", "chk_notifications_link", "CHECK (left(link, 1) = '/' AND char_length(link) <= 200)"),
+      "CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications USING btree (user_id, created_at);",
+      "CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications USING btree (user_id) WHERE read_at IS NULL;",
+
+      // Members may turn email notifications off; in-app notifications always appear.
+      addColumn("users", "notify_email boolean NOT NULL DEFAULT true"),
+      // Set when the "chat closes soon" warning goes out; a newer last_activity_at re-arms it.
+      addColumn("connections", "closing_warned_at timestamptz"),
+    ],
+  },
 ];
 
 /**

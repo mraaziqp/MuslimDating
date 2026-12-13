@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  Ban,
   Clock,
   Eye,
   EyeOff,
   Flag,
   Lock,
+  LifeBuoy,
   LogOut,
   MessageSquare,
   MoreVertical,
@@ -20,6 +22,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
 import { ErrorState, PageLoader } from "../components/shared/PageState";
 import { ProtectedPhoto } from "../components/shared/ProtectedPhoto";
+import { BlockDialog } from "../components/shared/BlockDialog";
 import { ReportDialog } from "../components/shared/ReportDialog";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -60,8 +63,13 @@ export function ChatRoomPage() {
   const [sending, setSending] = useState(false);
   const [ending, setEnding] = useState(false);
   const [endReason, setEndReason] = useState("");
-  const [reporting, setReporting] = useState(false);
+  /** Who is being reported, and optionally which of their messages. */
+  const [reportTarget, setReportTarget] = useState<
+    { id: string; name: string; message?: { id: string; text: string } } | null
+  >(null);
+  const [blocking, setBlocking] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
   const bottomRef = useRef<HTMLDivElement>(null);
   const messageCount = chat.data?.messages.length ?? 0;
 
@@ -255,13 +263,33 @@ export function ChatRoomPage() {
                   role="menuitem"
                   onClick={() => {
                     setMenuOpen(false);
-                    setReporting(true);
+                    setReportTarget({ id: other.id, name: other.displayName });
                   }}
-                  className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-rose-700 hover:bg-rose-50"
+                  className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-red-700 hover:bg-red-50"
                 >
                   <Flag className="size-4" /> Report {other.displayName}
                 </button>
               )}
+              {!isMahram && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setBlocking(true);
+                  }}
+                  className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-red-700 hover:bg-red-50"
+                >
+                  <Ban className="size-4" /> Block {other.displayName}
+                </button>
+              )}
+              <Link
+                to="/safety"
+                role="menuitem"
+                className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <LifeBuoy className="size-4 text-slate-500" /> Safety Centre
+              </Link>
             </div>
           </>
         )}
@@ -283,7 +311,7 @@ export function ChatRoomPage() {
             variant="outline"
             className={cn(
               "font-medium shrink-0",
-              daysLeft <= 1 ? "border-rose-300 bg-rose-50 text-rose-700" : "border-amber-200 bg-white text-amber-800",
+              daysLeft <= 1 ? "border-brand-300 bg-brand-50 text-brand-700" : "border-amber-200 bg-white text-amber-800",
             )}
           >
             {daysLeft === 0 ? "Closes today if no replies" : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left to reply`}
@@ -291,7 +319,7 @@ export function ChatRoomPage() {
         </div>
       )}
 
-      {/* Dual Channel Switcher: Family & Wali Lounge vs Direct Suitor Chat */}
+      {/* Two rooms: the chaperoned family lounge (with the mahram) and the couple's private direct room. */}
       {hasFamilyChat && isParty && (
         <div role="tablist" aria-label="Chat rooms" className="grid shrink-0 grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1">
           <button
@@ -308,9 +336,9 @@ export function ChatRoomPage() {
           >
             <Users className="size-4 shrink-0" />
             <span className="truncate sm:hidden">Family lounge</span>
-            <span className="hidden sm:inline">Family &amp; Wali Lounge</span>
+            <span className="hidden sm:inline">Family lounge (with mahram)</span>
             {chat.data.unread.FAMILY > 0 && (
-              <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
+              <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
                 {chat.data.unread.FAMILY}
                 <span className="sr-only"> unread</span>
               </span>
@@ -325,7 +353,7 @@ export function ChatRoomPage() {
             className={cn(
               "flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition-all sm:gap-2 sm:text-sm",
               channel === "DIRECT"
-                ? "bg-white text-rose-700 shadow-xs"
+                ? "bg-white text-brand-700 shadow-xs"
                 : "text-slate-600 hover:text-slate-900",
             )}
           >
@@ -333,7 +361,7 @@ export function ChatRoomPage() {
             <span className="truncate sm:hidden">Direct chat</span>
             <span className="hidden sm:inline">Personal Suitor Chat</span>
             {chat.data.unread.DIRECT > 0 && (
-              <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
+              <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
                 {chat.data.unread.DIRECT}
                 <span className="sr-only"> unread</span>
               </span>
@@ -350,22 +378,22 @@ export function ChatRoomPage() {
             <div>
               <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800 uppercase tracking-wide">
                 <Users className="size-3.5 text-emerald-600" />
-                Family &amp; Wali Lounge
+                Family lounge
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                Visible to both prospective spouses and the Wali / Mahram ({view.mahram?.displayName ?? "Chaperone"}).
-                Ideal for family introductions, guardian questions, and marriage logistics.
+                Chaperoned: visible to both of you and your mahram ({view.mahram?.displayName ?? "chaperone"}). Ideal
+                for introductions, family questions and marriage logistics.
               </p>
             </div>
           ) : (
             <div>
-              <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-rose-800 uppercase tracking-wide">
-                <Lock className="size-3.5 text-rose-600" />
-                Personal Suitor Chat
+              <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-brand-800 uppercase tracking-wide">
+                <Lock className="size-3.5 text-brand-600" />
+                Direct room
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                Direct conversation between prospective spouses to discuss compatibility, daily deen, and vision.
-                Keep conversations purposeful and mindful of Allah.
+                Private to the two of you; your mahram cannot see this room. Keep it purposeful, and write only what
+                you would be comfortable for your family to read.
               </p>
             </div>
           )}
@@ -387,9 +415,9 @@ export function ChatRoomPage() {
                     key={prompt}
                     type="button"
                     onClick={() => setText(prompt)}
-                    className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                    className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
                   >
-                    <Sparkles className="mr-1 inline size-3 text-rose-500" />
+                    <Sparkles className="mr-1 inline size-3 text-brand-500" />
                     &ldquo;{prompt}&rdquo;
                   </button>
                 ))}
@@ -408,7 +436,7 @@ export function ChatRoomPage() {
                       {message.senderName}
                       {mahram && (
                         <span className="ml-1 inline-flex items-center rounded-sm bg-emerald-100 px-1 py-0.2 text-[9px] font-bold text-emerald-800">
-                          Wali / Mahram
+                          Mahram
                         </span>
                       )}
                     </span>
@@ -416,16 +444,35 @@ export function ChatRoomPage() {
                   <div
                     className={cn(
                       "max-w-[85%] rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed break-words whitespace-pre-wrap shadow-xs sm:max-w-[75%] sm:px-4 sm:text-sm",
-                      mine && "rounded-tr-none bg-rose-600 text-white",
+                      mine && "rounded-tr-none bg-brand-600 text-white",
                       !mine && !mahram && "rounded-tl-none bg-white text-slate-900 border border-slate-100",
                       mahram && "rounded-tl-none border border-emerald-200 bg-emerald-50 text-emerald-950 font-medium",
                     )}
                   >
                     {message.text}
                   </div>
-                  <time className="mt-0.5 px-1 text-[10px] text-slate-400" dateTime={message.createdAt}>
-                    {format(new Date(message.createdAt), "d MMM, HH:mm")}
-                  </time>
+                  <div className="mt-0.5 flex items-center gap-1 px-1">
+                    <time className="text-[10px] text-slate-400" dateTime={message.createdAt}>
+                      {format(new Date(message.createdAt), "d MMM, HH:mm")}
+                    </time>
+                    {!mine && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReportTarget({
+                            id: message.senderId,
+                            name: message.senderName,
+                            message: { id: message.id, text: message.text },
+                          })
+                        }
+                        className="-my-2 flex size-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-red-50 hover:text-red-600 focus-visible:text-red-600"
+                        aria-label={`Report this message from ${message.senderName}`}
+                        title="Report message"
+                      >
+                        <Flag className="size-3" />
+                      </button>
+                    )}
+                  </div>
                 </li>
               );
             })}
@@ -457,7 +504,7 @@ export function ChatRoomPage() {
           <Button
             type="submit"
             disabled={sending || switching || !text.trim()}
-            className="h-11 w-12 shrink-0 rounded-xl bg-rose-600 text-white hover:bg-rose-700 sm:w-14"
+            className="h-11 w-12 shrink-0 rounded-xl bg-brand-600 text-white hover:bg-brand-700 sm:w-14"
           >
             <Send className="size-4" />
             <span className="sr-only">Send</span>
@@ -493,12 +540,31 @@ export function ChatRoomPage() {
       </ConfirmDialog>
 
       {/* Report Dialog */}
-      {!isMahram && (
+      {reportTarget && (
         <ReportDialog
+          key={reportTarget.message?.id ?? reportTarget.id}
+          userId={reportTarget.id}
+          name={reportTarget.name}
+          message={reportTarget.message}
+          // Blocking is for members looking for a spouse; a mahram reports and the team acts.
+          allowBlock={!isMahram && reportTarget.id === other.id}
+          open
+          onOpenChange={(open) => {
+            if (!open) setReportTarget(null);
+          }}
+          onBlocked={() => navigate("/chats", { replace: true })}
+        />
+      )}
+      {!isMahram && (
+        <BlockDialog
           userId={other.id}
           name={other.displayName}
-          open={reporting}
-          onOpenChange={setReporting}
+          open={blocking}
+          onOpenChange={setBlocking}
+          onBlocked={() => {
+            announceActivityChanged();
+            navigate("/chats", { replace: true });
+          }}
         />
       )}
     </div>

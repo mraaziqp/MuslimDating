@@ -22,7 +22,7 @@ export function AccountStatusBadge({ status }: { status: AccountStatus }) {
         "inline-flex h-5 items-center rounded-full border px-2 text-[11px] font-semibold",
         status === "ACTIVE" && "border-emerald-200 bg-emerald-50 text-emerald-700",
         status === "SUSPENDED" && "border-amber-200 bg-amber-50 text-amber-800",
-        status === "BANNED" && "border-rose-200 bg-rose-50 text-rose-700",
+        status === "BANNED" && "border-red-200 bg-red-50 text-red-700",
       )}
     >
       {status === "ACTIVE" ? "Active" : status === "SUSPENDED" ? "Suspended" : "Banned"}
@@ -120,7 +120,7 @@ export function UserDirectory({ onViewUser, refreshToken = 0 }: UserDirectoryPro
                 </p>
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <p className="text-xs text-slate-600">
-                    <span className={cn(u.reportCount > 0 && "font-semibold text-rose-700")}>
+                    <span className={cn(u.reportCount > 0 && "font-semibold text-red-700")}>
                       {u.reportCount} report{u.reportCount === 1 ? "" : "s"}
                     </span>{" "}
                     · {u.activeChats} active chat{u.activeChats === 1 ? "" : "s"}
@@ -177,7 +177,7 @@ export function UserDirectory({ onViewUser, refreshToken = 0 }: UserDirectoryPro
                     <td className="px-3 py-2.5">
                       <AccountStatusBadge status={u.accountStatus} />
                     </td>
-                    <td className={cn("px-3 py-2.5 text-right tabular-nums", u.reportCount > 0 ? "font-semibold text-rose-700" : "text-slate-500")}>
+                    <td className={cn("px-3 py-2.5 text-right tabular-nums", u.reportCount > 0 ? "font-semibold text-red-700" : "text-slate-500")}>
                       {u.reportCount}
                     </td>
                     <td className="px-3 py-2.5 text-right text-slate-600 tabular-nums">{u.activeChats}</td>

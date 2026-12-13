@@ -127,7 +127,7 @@ export function AccountActionDialog({ user, onClose, onUpdated }: AccountActionD
                     "h-9 rounded-lg border px-3 text-xs font-medium",
                     action === key
                       ? ACTION_COPY[key].destructive
-                        ? "border-rose-300 bg-rose-50 text-rose-700"
+                        ? "border-brand-300 bg-brand-50 text-brand-700"
                         : "border-emerald-300 bg-emerald-50 text-emerald-700"
                       : "border-slate-200 text-slate-600 hover:bg-slate-50",
                   )}

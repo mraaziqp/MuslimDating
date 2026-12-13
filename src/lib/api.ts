@@ -1,4 +1,14 @@
 import type {
+  BlockedMember,
+  CreateSafetyCaseInput,
+  NotificationList,
+  ResolveSafetyCaseInput,
+  SafetyCaseView,
+  SafetyOverview,
+  ChangePasswordInput,
+  DeleteAccountInput,
+  ResetPasswordInput,
+  SessionTokenResponse,
   AccountActionInput,
   ActivitySummary,
   AdminConnectionRow,
@@ -158,8 +168,26 @@ export const api = {
   login: (input: LoginInput) => request<AuthResponse>("POST", "/api/auth/login", input, { auth: false }),
   firebaseSignIn: (idToken: string) => request<SelfUser>("POST", "/api/auth/firebase", undefined, { token: idToken }),
 
+  verifyEmail: (token: string) => request<{ ok: true }>("POST", "/api/auth/verify-email", { token }, { auth: false }),
+  forgotPassword: (email: string) =>
+    request<{ ok: true; message: string }>("POST", "/api/auth/forgot-password", { email }, { auth: false }),
+  resetPassword: (input: ResetPasswordInput) =>
+    request<{ ok: true }>("POST", "/api/auth/reset-password", input, { auth: false }),
+
   me: () => request<SelfUser>("GET", "/api/me"),
+  resendVerification: () => request<{ sent: boolean }>("POST", "/api/me/verify-email/resend", {}),
+  changePassword: (input: ChangePasswordInput) => request<SessionTokenResponse>("POST", "/api/me/password", input),
+  signOutEverywhere: () => request<{ ok: true }>("POST", "/api/me/sessions/revoke", {}),
+  acceptTerms: (version: string) => request<SelfUser>("POST", "/api/me/terms", { version }),
+  exportData: () => request<Record<string, unknown>>("GET", "/api/me/export", undefined, { timeoutMs: 60_000 }),
+  deleteAccount: (input: DeleteAccountInput) => request<{ ok: true }>("POST", "/api/me/delete", input),
+  blockedMembers: () => request<BlockedMember[]>("GET", "/api/blocks"),
+  setBlocked: (memberId: string, blocked: boolean) =>
+    request<{ ok: true }>("PUT", `/api/blocks/${memberId}`, { blocked }),
   summary: () => request<ActivitySummary>("GET", "/api/me/summary"),
+  notifications: () => request<NotificationList>("GET", "/api/notifications"),
+  markNotificationsRead: (ids?: string[]) => request<{ ok: true }>("POST", "/api/notifications/read", ids ? { ids } : {}),
+  setEmailNotifications: (email: boolean) => request<SelfUser>("PUT", "/api/me/notifications", { email }),
   completeOnboarding: (input: OnboardingInput) => request<SelfUser>("POST", "/api/me/onboarding", input),
   updateProfile: (input: ProfileUpdateInput) => request<SelfUser>("PATCH", "/api/me/profile", input),
   uploadPhoto: (input: PhotoUploadInput) => request<SelfUser>("PUT", "/api/me/photo", input, { timeoutMs: 60_000 }),
@@ -201,6 +229,19 @@ export const api = {
 
   report: (input: ReportInput) => request<{ id: string }>("POST", "/api/reports", input),
 
+  safetyOverview: () => request<SafetyOverview>("GET", "/api/safety"),
+  openSafetyCase: (input: CreateSafetyCaseInput) => request<SafetyCaseView>("POST", "/api/safety/cases", input),
+  /** For suspended/banned members: `token` is the appeal, session or Google token kept at sign-in. */
+  restrictedStatus: (token: string) =>
+    request<{ accountStatus: "ACTIVE" | "SUSPENDED" | "BANNED"; suspendedUntil: string | null; appeals: SafetyCaseView[] }>(
+      "GET",
+      "/api/appeals/restricted",
+      undefined,
+      { token },
+    ),
+  restrictedAppeal: (token: string, message: string) =>
+    request<SafetyCaseView>("POST", "/api/appeals/restricted", { message }, { token }),
+
   admin: {
     metrics: () => request<SystemMetrics>("GET", "/api/admin/metrics"),
     moderation: () => request<ModerationQueue>("GET", "/api/admin/moderation"),
@@ -216,6 +257,8 @@ export const api = {
     transcript: (id: string) => request<AdminTranscript>("GET", `/api/admin/connections/${id}/transcript`),
     updateReport: (id: string, input: ReportUpdateInput) =>
       request<{ id: string }>("PATCH", `/api/admin/reports/${id}`, input),
+    resolveSafetyCase: (id: string, input: ResolveSafetyCaseInput) =>
+      request<SafetyCaseView>("POST", `/api/admin/safety-cases/${id}/resolve`, input),
     auditLogs: (query: Partial<AuditQuery>) =>
       request<Paginated<AuditLogView>>("GET", `/api/admin/audit-logs${queryString({ ...query })}`),
     runCleanup: () =>

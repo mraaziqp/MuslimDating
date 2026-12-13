@@ -4,9 +4,9 @@ import { cn } from "../../lib/utils";
 import { ProtectedPhoto } from "../shared/ProtectedPhoto";
 
 const PALETTES = [
-  "from-rose-400 via-rose-500 to-fuchsia-800",
+  "from-brand-400 via-brand-500 to-fuchsia-800",
   "from-emerald-400 via-teal-500 to-cyan-800",
-  "from-amber-400 via-orange-500 to-rose-700",
+  "from-amber-400 via-orange-500 to-brand-700",
   "from-sky-400 via-indigo-500 to-violet-800",
   "from-teal-400 via-emerald-600 to-slate-800",
   "from-fuchsia-400 via-purple-500 to-indigo-800",

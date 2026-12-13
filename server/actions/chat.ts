@@ -6,6 +6,7 @@ import { errors } from "../http.js";
 import { enforceRateLimit } from "../rate-limit.js";
 import { resolveConnection } from "./matchmaking.js";
 import { markRoomRead, totalUnread, unreadByConnection, type UnreadByChannel } from "./unread.js";
+import { markChatNotificationsRead, notify } from "../notifications.js";
 
 const PAGE_SIZE = 200;
 
@@ -83,6 +84,7 @@ export async function getChat(
   let unread: UnreadByChannel = { FAMILY: 0, DIRECT: 0 };
   if (conn.status === "APPROVED") {
     if (!after || rows.length > 0) await markRoomRead(db, actor, conn.id, activeChannel);
+    if (!after) await markChatNotificationsRead(db, actor.id, conn.id);
     unread = (await unreadByConnection(db, actor, [conn.id])).get(conn.id) ?? unread;
   }
 
@@ -141,5 +143,21 @@ export async function sendMessage(
   }
 
   const [sender] = await db.select({ displayName: users.displayName }).from(users).where(eq(users.id, actor.id)).limit(1);
+
+  // The family lounge reaches everyone in it; the direct room only the other member.
+  const recipients = [conn.senderId, conn.receiverId, ...(channel === "FAMILY" && conn.mahramId ? [conn.mahramId] : [])].filter(
+    (id) => id !== actor.id,
+  );
+  await notify(
+    db,
+    recipients.map((userId) => ({
+      userId,
+      kind: "NEW_MESSAGE" as const,
+      title: `New message from ${sender?.displayName ?? "a member"}`,
+      body: channel === "FAMILY" ? "In the family lounge" : "In your direct chat",
+      link: `/chat/${conn.id}`,
+      connectionId: conn.id,
+    })),
+  );
   return present(message, actor.id, new Map([[actor.id, sender?.displayName ?? "Member"]]), conn.mahramId);
 }

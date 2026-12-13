@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { X } from "lucide-react";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { LandingPage } from "./components/LandingPage";
@@ -26,13 +26,27 @@ const ReadinessModulePage = named(() => import("./pages/ReadinessModulePage"), "
 const AdminDashboardPage = named(() => import("./components/admin/AdminDashboard"), "AdminDashboard");
 const UnauthorizedPage = named(() => import("./pages/StatusPages"), "UnauthorizedPage");
 const NotFoundPage = named(() => import("./pages/StatusPages"), "NotFoundPage");
+const SettingsPage = named(() => import("./pages/SettingsPage"), "SettingsPage");
+const SafetyPage = named(() => import("./pages/SafetyPage"), "SafetyPage");
+const NotificationsPage = named(() => import("./pages/NotificationsPage"), "NotificationsPage");
+const AppealPage = named(() => import("./pages/SafetyPage"), "AppealPage");
+const VerifyEmailPage = named(() => import("./pages/AccountPages"), "VerifyEmailPage");
+const ForgotPasswordPage = named(() => import("./pages/AccountPages"), "ForgotPasswordPage");
+const ResetPasswordPage = named(() => import("./pages/AccountPages"), "ResetPasswordPage");
+const PrivacyPage = named(() => import("./pages/LegalPages"), "PrivacyPage");
+const TermsPage = named(() => import("./pages/LegalPages"), "TermsPage");
 
 function BlockedBanner() {
   const { blockedMessage, dismissBlocked } = useAuth();
   if (!blockedMessage) return null;
   return (
-    <div role="alert" className="flex items-center justify-between gap-3 bg-rose-700 px-4 py-2 text-sm text-white">
-      <span>{blockedMessage} Contact support if you believe this is a mistake.</span>
+    <div role="alert" className="flex items-center justify-between gap-3 bg-red-700 px-4 py-2 text-sm text-white">
+      <span>
+        {blockedMessage}{" "}
+        <Link to="/appeal" onClick={dismissBlocked} className="font-semibold underline underline-offset-2">
+          Appeal this decision
+        </Link>
+      </span>
       <button type="button" onClick={dismissBlocked} aria-label="Dismiss" className="rounded p-1 hover:bg-white/10">
         <X className="size-4" />
       </button>
@@ -78,7 +92,7 @@ export default function App() {
     <ErrorBoundary>
       <AuthProvider>
         <BrowserRouter>
-          <div className="min-h-screen bg-slate-50 font-sans antialiased">
+          <div className="min-h-screen bg-cream-50 font-sans antialiased">
             <Navbar />
             <BlockedBanner />
             <Main>
@@ -87,6 +101,36 @@ export default function App() {
                   <Route path="/" element={<LandingPage />} />
                   <Route path="/onboarding" element={<OnboardingPage />} />
                   <Route path="/unauthorized" element={<UnauthorizedPage />} />
+                  <Route path="/verify-email" element={<VerifyEmailPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
+                  <Route path="/terms" element={<TermsPage />} />
+                  <Route path="/appeal" element={<AppealPage />} />
+                  <Route
+                    path="/notifications"
+                    element={
+                      <RequireAuth>
+                        <NotificationsPage />
+                      </RequireAuth>
+                    }
+                  />
+                  <Route
+                    path="/safety"
+                    element={
+                      <RequireAuth>
+                        <SafetyPage />
+                      </RequireAuth>
+                    }
+                  />
+                  <Route
+                    path="/settings"
+                    element={
+                      <RequireAuth>
+                        <SettingsPage />
+                      </RequireAuth>
+                    }
+                  />
 
                   <Route
                     path="/discover"

@@ -13,13 +13,13 @@ import { BarList, ColumnChart, shortDate } from "./charts";
 
 function StatTile({ label, value, icon, alert = false }: { label: string; value: number; icon: ReactNode; alert?: boolean }) {
   return (
-    <div className={cn("rounded-2xl border bg-white p-4", alert ? "border-rose-200" : "border-slate-100")}>
+    <div className={cn("rounded-2xl border bg-white p-4", alert ? "border-brand-200" : "border-slate-100")}>
       <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-        <span className={cn("[&_svg]:size-4", alert ? "text-rose-600" : "text-slate-400")}>{icon}</span>
+        <span className={cn("[&_svg]:size-4", alert ? "text-brand-600" : "text-slate-400")}>{icon}</span>
         {label}
       </div>
       <p className="mt-2 text-3xl font-bold text-slate-900">{value.toLocaleString()}</p>
-      {alert && <p className="mt-1 text-xs font-medium text-rose-700">Needs review</p>}
+      {alert && <p className="mt-1 text-xs font-medium text-brand-700">Needs review</p>}
     </div>
   );
 }
@@ -71,7 +71,7 @@ export function MetricsOverview() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatTile label="Total users" value={m.totalUsers} icon={<Users />} />
         <StatTile label="Pending wali requests" value={m.pendingWaliRequests} icon={<ShieldCheck />} />
-        <StatTile label="Active chaperoned chats" value={m.activeChaperonedChats} icon={<HeartHandshake />} />
+        <StatTile label="Active chats" value={m.activeChaperonedChats} icon={<HeartHandshake />} />
         <StatTile label="Reported accounts" value={m.reportedAccounts} icon={<Flag />} alert={m.reportedAccounts > 0} />
         <StatTile label="Messages (24h)" value={m.messagesLast24h} icon={<MessageSquare />} />
       </div>

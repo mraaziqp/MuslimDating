@@ -101,6 +101,13 @@ export function translateDatabaseError(err: unknown): AppError | null {
       "One of you already has 3 active chats. An existing chat must close before this one can open.",
     );
   }
+  if (text.includes("PENDING_LIMIT")) {
+    return new AppError(
+      409,
+      "PENDING_LIMIT",
+      "You have 5 requests awaiting a response. Wait for replies or withdraw one first.",
+    );
+  }
   if (text.includes("MAHRAM_REQUIRED")) {
     return new AppError(409, "MAHRAM_REQUIRED", "A mahram must be assigned before this connection can be approved.");
   }

@@ -36,7 +36,7 @@ function ChatRow({ view }: { view: ConnectionView }) {
         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
           {view.status === "APPROVED" ? (
             <>
-              {isMahram ? <span>You are the chaperone</span> : view.mahram && <span>Chaperoned by {view.mahram.displayName}</span>}
+              {isMahram ? <span>You are the chaperone</span> : view.mahram && <span>Mahram: {view.mahram.displayName}</span>}
               {daysLeft <= 3 && (
                 <span className="flex items-center gap-1 text-amber-700">
                   <Clock className="size-3" />
@@ -50,7 +50,7 @@ function ChatRow({ view }: { view: ConnectionView }) {
         </div>
       </div>
       {view.unreadCount > 0 ? (
-        <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-bold text-white">
+        <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white">
           {view.unreadCount > 99 ? "99+" : view.unreadCount}
           <span className="sr-only"> unread</span>
         </span>

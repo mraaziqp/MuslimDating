@@ -10,10 +10,10 @@ function StatusPage({ icon, title, body }: { icon: React.ReactNode; title: strin
   const home = user?.onboardingCompleted ? ROLE_HOME[user.role] : "/";
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-24 text-center">
-      <div className="text-rose-500 [&_svg]:size-12">{icon}</div>
+      <div className="text-brand-500 [&_svg]:size-12">{icon}</div>
       <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
       <p className="text-slate-600">{body}</p>
-      <Link to={home} className={cn(buttonVariants(), "bg-rose-600 text-white hover:bg-rose-700")}>
+      <Link to={home} className={cn(buttonVariants(), "bg-brand-600 text-white hover:bg-brand-700")}>
         Go to your dashboard
       </Link>
     </div>

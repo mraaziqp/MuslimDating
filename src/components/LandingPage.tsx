@@ -8,17 +8,17 @@ import { buttonVariants } from "./ui/button";
 
 const FEATURES = [
   {
-    icon: <Users className="size-8 text-rose-600" />,
+    icon: <Users className="size-8 text-brand-600" />,
     title: "Familial Involvement",
     description: "Parents and walis are part of the process from day one, ensuring transparency and blessing.",
   },
   {
-    icon: <Lock className="size-8 text-rose-600" />,
+    icon: <Lock className="size-8 text-brand-600" />,
     title: "Privacy First",
     description: "Photos stay private until you both consent inside an approved chat. You choose which details are visible.",
   },
   {
-    icon: <BookOpen className="size-8 text-rose-600" />,
+    icon: <BookOpen className="size-8 text-brand-600" />,
     title: "Educational Foundation",
     description: "Everyone completes a marriage readiness module before connecting, so each request comes from someone prepared.",
   },
@@ -61,7 +61,7 @@ export function LandingPage() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="inline-flex items-center rounded-full border border-rose-100 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-600"
+              className="inline-flex items-center rounded-full border border-brand-100 bg-brand-50 px-4 py-2 text-sm font-medium text-brand-600"
             >
               <ShieldCheck className="mr-2 size-4" />
               Built for the Ummah
@@ -74,7 +74,7 @@ export function LandingPage() {
               className="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl md:text-7xl"
             >
               Intentional Matchmaking <br className="hidden sm:block" />
-              <span className="text-rose-600">Rooted in Faith</span>
+              <span className="text-brand-600">Rooted in Faith</span>
             </motion.h1>
 
             <motion.p
@@ -84,7 +84,8 @@ export function LandingPage() {
               className="mx-auto max-w-2xl px-2 text-base text-slate-600 sm:text-xl"
             >
               A platform that honours Islamic principles of modesty, privacy, and family involvement. Discovering someone
-              is quick and enjoyable; every step after it is deliberate, approved, and chaperoned.
+              is quick and enjoyable; every step after it is deliberate and approved, and every conversation begins in a
+              family lounge with a mahram present.
             </motion.p>
 
             <motion.div
@@ -97,7 +98,7 @@ export function LandingPage() {
                 to={primary.to}
                 className={cn(
                   buttonVariants({ size: "lg" }),
-                  "h-auto rounded-full bg-rose-600 px-8 py-4 text-base text-white hover:bg-rose-700 sm:text-lg",
+                  "h-auto rounded-full bg-brand-600 px-8 py-4 text-base text-white hover:bg-brand-700 sm:text-lg",
                 )}
               >
                 {primary.label}
@@ -117,7 +118,7 @@ export function LandingPage() {
         </div>
 
         <div className="absolute inset-0 opacity-10" aria-hidden>
-          <div className="absolute top-20 left-10 size-64 rounded-full bg-rose-400 blur-3xl" />
+          <div className="absolute top-20 left-10 size-64 rounded-full bg-brand-400 blur-3xl" />
           <div className="absolute right-10 bottom-20 size-96 rounded-full bg-amber-400 blur-3xl" />
         </div>
       </section>
@@ -129,7 +130,7 @@ export function LandingPage() {
             {STEPS.map((step, index) => (
               <li key={step.title} className="relative rounded-2xl border border-slate-100 bg-slate-50/70 p-6">
                 <div className="mb-4 flex items-center gap-3">
-                  <span className="flex size-10 items-center justify-center rounded-full bg-rose-600 text-white">{step.icon}</span>
+                  <span className="flex size-10 items-center justify-center rounded-full bg-brand-600 text-white">{step.icon}</span>
                   <span className="text-xs font-bold tracking-wider text-slate-400 uppercase">Step {index + 1}</span>
                 </div>
                 <h3 className="mb-1 text-lg font-bold text-slate-900">{step.title}</h3>

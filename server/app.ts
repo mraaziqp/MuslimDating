@@ -2,7 +2,20 @@ import express, { type Request, type Response } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import {
+  acceptTermsSchema,
   accountActionSchema,
+  blockSchema,
+  changePasswordSchema,
+  markNotificationsReadSchema,
+  notificationPrefsSchema,
+  createSafetyCaseSchema,
+  resolveSafetyCaseSchema,
+  restrictedAppealSchema,
+  deleteAccountSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  tokenSchema,
+  type SessionTokenResponse,
   adminConnectionsQuerySchema,
   assignRoleSchema,
   auditQuerySchema,
@@ -28,6 +41,19 @@ import {
   userDirectoryQuerySchema,
   type AuthResponse,
 } from "../src/lib/contracts.js";
+import {
+  acceptTerms,
+  changePassword,
+  deleteAccount,
+  emailVerificationRequired,
+  exportAccountData,
+  requestPasswordReset,
+  resetPassword,
+  sendVerificationEmail,
+  setEmailNotifications,
+  signOutEverywhere,
+  verifyEmail,
+} from "./actions/account.js";
 import * as admin from "./actions/admin.js";
 import { getConversationTranscript, getUserDetail, listAllConnections } from "./actions/admin-oversight.js";
 import { getChat, sendMessage } from "./actions/chat.js";
@@ -54,6 +80,15 @@ import {
 import { deletePhoto, readPhoto, uploadPhoto } from "./actions/photos.js";
 import { submitReadinessModule } from "./actions/readiness.js";
 import { createReport } from "./actions/reports.js";
+import { blockMember, listBlockedMembers, unblockMember } from "./actions/safety.js";
+import {
+  getRestrictedStatus,
+  getSafetyOverview,
+  listOpenSafetyCases,
+  openRestrictedAppeal,
+  openSafetyCase,
+  resolveSafetyCase,
+} from "./actions/safety-centre.js";
 import {
   completeOnboarding,
   getSelf,
@@ -62,10 +97,13 @@ import {
   registerWithPassword,
   updateProfile,
 } from "./actions/users.js";
-import { actor, bearerFrom, requireAuth, requireOnboarded, requireRole, signSessionToken, verifyBearerToken } from "./auth.js";
+import { actor, authenticateRestricted, bearerFrom, requireAuth, requireOnboarded, requireRole, signSessionToken, verifyBearerToken } from "./auth.js";
 import { getDatabase, getDb } from "./db.js";
 import { AppError, errorMiddleware, errors, parseInput, route, uuidParam } from "./http.js";
+import { emailConfigured } from "./email.js";
 import { pendingMigrations } from "./migrations.js";
+import { listNotifications, markNotificationsRead } from "./notifications.js";
+import { enforceRateLimit } from "./rate-limit.js";
 
 function clientIp(req: Request): string {
   return req.ip ?? req.socket.remoteAddress ?? "unknown";
@@ -108,17 +146,27 @@ export function createApp(): express.Express {
   const adminOnly = [requireAuth, requireRole("ADMIN")];
 
   // ── Health ────────────────────────────────────────────────────────────────
+  /**
+   * Public liveness check. Configuration details (database driver, pending migrations,
+   * which secrets are set) are only returned to a caller presenting CRON_SECRET.
+   */
   app.get(
     "/api/health",
-    route(async () => {
+    route(async (req) => {
       const handle = await getDatabase();
       const pending = await pendingMigrations(handle.db);
+      const ok = pending.length === 0;
+      const secret = process.env.CRON_SECRET;
+      const provided = bearerFrom(req);
+      if (!secret || !provided || !secretsMatch(provided, secret)) return { ok };
       return {
-        ok: pending.length === 0,
+        ok,
         database: handle.kind,
         pendingMigrations: pending,
         jwtSecretConfigured: (process.env.JWT_SECRET?.length ?? 0) >= 32,
-        cronSecretConfigured: Boolean(process.env.CRON_SECRET),
+        cronSecretConfigured: true,
+        emailConfigured: emailConfigured(),
+        emailVerificationRequired: emailVerificationRequired(),
       };
     }),
   );
@@ -129,7 +177,9 @@ export function createApp(): express.Express {
     route(async (req): Promise<AuthResponse> => {
       const db = await getDb();
       const user = await registerWithPassword(db, parseInput(registerSchema, req.body), clientIp(req));
-      return { token: await signSessionToken(user.id), user: await getSelf(db, user.id) };
+      // Best effort: a delivery problem must not fail the sign-up; the member can resend.
+      await sendVerificationEmail(db, user).catch((err) => console.error("[auth] verification email failed", err));
+      return { token: await signSessionToken(user), user: await getSelf(db, user.id) };
     }),
   );
 
@@ -138,7 +188,7 @@ export function createApp(): express.Express {
     route(async (req): Promise<AuthResponse> => {
       const db = await getDb();
       const user = await loginWithPassword(db, parseInput(loginSchema, req.body), clientIp(req));
-      return { token: await signSessionToken(user.id), user: await getSelf(db, user.id) };
+      return { token: await signSessionToken(user), user: await getSelf(db, user.id) };
     }),
   );
 
@@ -156,9 +206,59 @@ export function createApp(): express.Express {
     }),
   );
 
+  // ── Email verification & password recovery (public, enumeration-safe) ─────
+  app.post(
+    "/api/auth/verify-email",
+    route(async (req) => {
+      const db = await getDb();
+      await enforceRateLimit(db, `verify-attempt:${clientIp(req)}`, 30, 3600, "Too many attempts. Try again later.");
+      await verifyEmail(db, parseInput(tokenSchema, req.body).token);
+      return { ok: true };
+    }),
+  );
+
+  app.post(
+    "/api/auth/forgot-password",
+    route(async (req) => {
+      await requestPasswordReset(await getDb(), parseInput(forgotPasswordSchema, req.body).email, clientIp(req));
+      return { ok: true, message: "If an account exists for that address, we have emailed instructions." };
+    }),
+  );
+
+  app.post(
+    "/api/auth/reset-password",
+    route(async (req) => {
+      const db = await getDb();
+      await enforceRateLimit(db, `reset-attempt:${clientIp(req)}`, 20, 3600, "Too many attempts. Try again later.");
+      await resetPassword(db, parseInput(resetPasswordSchema, req.body));
+      return { ok: true };
+    }),
+  );
+
   // ── Current user ──────────────────────────────────────────────────────────
   app.get("/api/me", ...authed, route(async (req) => getSelf(await getDb(), actor(req).id)));
   app.get("/api/me/summary", ...member, route(async (req) => getActivitySummary(await getDb(), actor(req))));
+
+  // ── Notifications ─────────────────────────────────────────────────────────
+  app.get("/api/notifications", ...authed, route(async (req) => listNotifications(await getDb(), actor(req).id)));
+  app.post(
+    "/api/notifications/read",
+    ...authed,
+    route(async (req) => {
+      const { ids } = parseInput(markNotificationsReadSchema, req.body ?? {});
+      await markNotificationsRead(await getDb(), actor(req).id, ids);
+      return { ok: true };
+    }),
+  );
+  app.put(
+    "/api/me/notifications",
+    ...authed,
+    route(async (req) => {
+      const db = await getDb();
+      await setEmailNotifications(db, actor(req), parseInput(notificationPrefsSchema, req.body).email);
+      return getSelf(db, actor(req).id);
+    }),
+  );
 
   app.post(
     "/api/me/onboarding",
@@ -211,6 +311,103 @@ export function createApp(): express.Express {
       res.setHeader("Content-Disposition", "inline");
       res.send(photo.data);
       return undefined;
+    }),
+  );
+
+  // ── Account security, privacy & safety ────────────────────────────────────
+  app.post(
+    "/api/me/verify-email/resend",
+    ...authed,
+    route(async (req) => sendVerificationEmail(await getDb(), actor(req))),
+  );
+
+  app.post(
+    "/api/me/password",
+    ...authed,
+    route(async (req): Promise<SessionTokenResponse> => {
+      const updated = await changePassword(await getDb(), actor(req), parseInput(changePasswordSchema, req.body));
+      return { token: await signSessionToken(updated) };
+    }),
+  );
+
+  app.post(
+    "/api/me/sessions/revoke",
+    ...authed,
+    route(async (req) => {
+      await signOutEverywhere(await getDb(), actor(req));
+      return { ok: true };
+    }),
+  );
+
+  app.post(
+    "/api/me/terms",
+    ...authed,
+    route(async (req) => {
+      const db = await getDb();
+      const user = await acceptTerms(db, actor(req), parseInput(acceptTermsSchema, req.body).version);
+      return getSelf(db, user.id);
+    }),
+  );
+
+  app.get(
+    "/api/me/export",
+    ...authed,
+    route(async (req: Request, res: Response) => {
+      const data = await exportAccountData(await getDb(), actor(req));
+      res.setHeader("Content-Disposition", 'attachment; filename="nikahpath-my-data.json"');
+      return data;
+    }),
+  );
+
+  app.post(
+    "/api/me/delete",
+    ...authed,
+    route(async (req) => {
+      await deleteAccount(await getDb(), actor(req), parseInput(deleteAccountSchema, req.body));
+      return { ok: true };
+    }),
+  );
+
+  app.get("/api/blocks", ...member, route(async (req) => listBlockedMembers(await getDb(), actor(req))));
+  app.put(
+    "/api/blocks/:id",
+    ...member,
+    route(async (req) => {
+      const db = await getDb();
+      const id = uuidParam(req.params.id, "member id");
+      if (parseInput(blockSchema, req.body).blocked) await blockMember(db, actor(req), id);
+      else await unblockMember(db, actor(req), id);
+      return { ok: true };
+    }),
+  );
+
+  // ── Safety Centre ─────────────────────────────────────────────────────────
+  app.get("/api/safety", ...authed, route(async (req) => getSafetyOverview(await getDb(), actor(req))));
+  app.post(
+    "/api/safety/cases",
+    ...authed,
+    route(async (req) => openSafetyCase(await getDb(), actor(req), parseInput(createSafetyCaseSchema, req.body))),
+  );
+
+  /**
+   * Appeals from suspended/banned members, who cannot pass `requireAuth`. Accepts their
+   * session token, Google ID token, or the short-lived appeal token issued at sign-in.
+   */
+  app.get(
+    "/api/appeals/restricted",
+    route(async (req) => {
+      const db = await getDb();
+      await enforceRateLimit(db, `appeal-read:${clientIp(req)}`, 60, 3600, "Too many requests. Try again later.");
+      return getRestrictedStatus(db, await authenticateRestricted(db, req));
+    }),
+  );
+  app.post(
+    "/api/appeals/restricted",
+    route(async (req) => {
+      const db = await getDb();
+      await enforceRateLimit(db, `appeal-ip:${clientIp(req)}`, 10, 3600, "Too many requests. Try again later.");
+      const user = await authenticateRestricted(db, req);
+      return openRestrictedAppeal(db, user, parseInput(restrictedAppealSchema, req.body).message);
     }),
   );
 
@@ -359,7 +556,22 @@ export function createApp(): express.Express {
 
   // ── Admin ─────────────────────────────────────────────────────────────────
   app.get("/api/admin/metrics", ...adminOnly, route(async () => admin.getSystemMetrics(await getDb())));
-  app.get("/api/admin/moderation", ...adminOnly, route(async () => admin.getModerationQueue(await getDb())));
+  app.get(
+    "/api/admin/moderation",
+    ...adminOnly,
+    route(async () => {
+      const db = await getDb();
+      const [queue, cases] = await Promise.all([admin.getModerationQueue(db), listOpenSafetyCases(db)]);
+      return { ...queue, cases };
+    }),
+  );
+  app.post(
+    "/api/admin/safety-cases/:id/resolve",
+    ...adminOnly,
+    route(async (req) =>
+      resolveSafetyCase(await getDb(), actor(req), uuidParam(req.params.id), parseInput(resolveSafetyCaseSchema, req.body)),
+    ),
+  );
 
   app.get(
     "/api/admin/users",

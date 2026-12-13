@@ -14,6 +14,7 @@ import {
   primaryKey,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
+import type { NotificationKind, ReportCategory, ReportSeverity, SafetyCaseSubject } from "./constants";
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
@@ -82,6 +83,17 @@ export const users = pgTable(
     completedModules: text("completed_modules").array().notNull().default(sql`ARRAY[]::text[]`),
 
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+
+    /** Bumped to revoke every session token issued before (logout everywhere, password reset, deletion). */
+    sessionVersion: integer("session_version").notNull().default(0),
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    termsVersion: text("terms_version"),
+    termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+    /** Set when the member deleted their account; the row is then an anonymised tombstone. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    /** Email notifications (in-app notifications always appear). */
+    notifyEmail: boolean("notify_email").notNull().default(true),
+
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -150,6 +162,46 @@ export const linkInvites = pgTable(
   (t) => [index("idx_invites_child").on(t.childId)],
 );
 
+// ─── Auth tokens (email verification, password reset) ────────────────────────
+
+/** Only a SHA-256 hash of each token is stored; tokens are single-use and expire. */
+export const authTokens = pgTable(
+  "auth_tokens",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    purpose: text("purpose").notNull().$type<"VERIFY_EMAIL" | "RESET_PASSWORD">(),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("idx_auth_tokens_user_purpose").on(t.userId, t.purpose)],
+);
+
+// ─── Blocks ───────────────────────────────────────────────────────────────────
+
+/** A private block: both members disappear from each other's discovery and requests. */
+export const userBlocks = pgTable(
+  "user_blocks",
+  {
+    blockerId: uuid("blocker_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    blockedId: uuid("blocked_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ name: "user_blocks_pk", columns: [t.blockerId, t.blockedId] }),
+    index("idx_user_blocks_blocked").on(t.blockedId),
+    check("chk_user_blocks_not_self", sql`${t.blockerId} <> ${t.blockedId}`),
+  ],
+);
+
 // ─── Discovery reactions ──────────────────────────────────────────────────────
 
 /**
@@ -214,6 +266,8 @@ export const connections = pgTable(
     /** Optimistic-concurrency counter; every transition bumps it. */
     version: integer("version").notNull().default(0),
     lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).defaultNow().notNull(),
+    /** When the "closes soon" warning was sent; re-armed by newer activity. */
+    closingWarnedAt: timestamp("closing_warned_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -306,13 +360,73 @@ export const reports = pgTable(
     status: reportStatusEnum("status").notNull().default("PENDING"),
     resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
     resolutionNote: text("resolution_note"),
+    category: text("category").notNull().default("OTHER").$type<ReportCategory>(),
+    severity: text("severity").notNull().default("MEDIUM").$type<ReportSeverity>(),
+    /** The message reported, if any; null once that message is deleted. */
+    messageId: uuid("message_id").references(() => messages.id, { onDelete: "set null" }),
+    /** Copy of the reported message kept as evidence. */
+    messageExcerpt: text("message_excerpt"),
+    actionTaken: text("action_taken"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
     index("idx_reports_status").on(t.status, t.createdAt),
+    index("idx_reports_reporter").on(t.reporterId, t.createdAt),
     index("idx_reports_reported").on(t.reportedId),
     check("chk_reports_not_self", sql`${t.reporterId} <> ${t.reportedId}`),
+  ],
+);
+
+// ─── Safety cases (appeals and help requests) ─────────────────────────────────
+
+export const safetyCases = pgTable(
+  "safety_cases",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull().$type<"APPEAL" | "HELP">(),
+    subject: text("subject").notNull().$type<SafetyCaseSubject>(),
+    message: text("message").notNull(),
+    status: text("status").notNull().default("OPEN").$type<"OPEN" | "RESOLVED">(),
+    outcome: text("outcome").$type<"UPHELD" | "OVERTURNED" | "ANSWERED">(),
+    /** Shown to the member. */
+    response: text("response"),
+    handledBy: uuid("handled_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_safety_cases_status").on(t.status, t.createdAt),
+    index("idx_safety_cases_user").on(t.userId, t.createdAt),
+  ],
+);
+
+// ─── Notifications ────────────────────────────────────────────────────────────
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull().$type<NotificationKind>(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    /** In-app path to open, always starting with "/". */
+    link: text("link").notNull(),
+    connectionId: uuid("connection_id").references(() => connections.id, { onDelete: "cascade" }),
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("idx_notifications_user_created").on(t.userId, t.createdAt),
+    index("idx_notifications_user_unread").on(t.userId).where(sql`${t.readAt} IS NULL`),
   ],
 );
 

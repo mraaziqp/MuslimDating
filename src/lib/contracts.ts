@@ -20,17 +20,26 @@ export * from "./constants.js";
 import {
   ACCOUNT_STATUSES,
   ALL_ROLES,
+  APPEAL_SUBJECTS,
   CONNECTION_STATUSES,
   DIETARY_HABITS,
   EDUCATION_LEVELS,
+  HELP_SUBJECTS,
   MARITAL_STATUSES,
   PHOTO_MIME_TYPES,
   PRAYER_FREQUENCIES,
   PRIVACY_FIELD_KEYS,
   REACTION_KINDS,
+  REPORT_CATEGORIES,
+  REPORT_SEVERITIES,
+  SAFETY_CASE_SUBJECTS,
   SELF_SELECTABLE_ROLES,
+  type NotificationKind,
   type PrivacyFieldKey,
   type ReactionKind,
+  type ReportCategory,
+  type ReportSeverity,
+  type SafetyCaseSubject,
 } from "./constants.js";
 
 // ─── Request schemas ──────────────────────────────────────────────────────────
@@ -38,9 +47,13 @@ import {
 const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 
+const newPassword = z.string().min(8, "Password must be at least 8 characters.").max(128);
+
 export const registerSchema = z.object({
   email: z.email().max(254),
-  password: z.string().min(8, "Password must be at least 8 characters.").max(128),
+  password: newPassword,
+  /** True when the member ticked the terms and privacy notice; recorded with its version. */
+  acceptTerms: z.boolean().optional(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
@@ -50,6 +63,65 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
+
+// ─── Account security & privacy ───────────────────────────────────────────────
+
+export const tokenSchema = z.object({ token: z.string().trim().min(20).max(200) });
+
+export const forgotPasswordSchema = z.object({ email: z.email().max(254) });
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(20).max(200),
+  password: newPassword,
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword,
+});
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+/** Password accounts confirm with their password; Google accounts type their email address. */
+export const deleteAccountSchema = z.object({
+  password: z.string().max(128).optional(),
+  confirmEmail: z.string().trim().max(254).optional(),
+});
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
+
+export const acceptTermsSchema = z.object({ version: z.string().trim().min(1).max(40) });
+
+export const blockSchema = z.object({ blocked: z.boolean() });
+
+// ─── Notifications ───────────────────────────────────────────────────────────
+
+export const markNotificationsReadSchema = z.object({ ids: z.array(z.uuid()).max(100).optional() });
+export const notificationPrefsSchema = z.object({ email: z.boolean() });
+
+export interface NotificationView {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  link: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface NotificationList {
+  items: NotificationView[];
+  unread: number;
+}
+
+export interface BlockedMember {
+  id: string;
+  displayName: string;
+  blockedAt: string;
+}
+
+export interface SessionTokenResponse {
+  token: string;
+}
 
 export const onboardingSchema = z.object({
   displayName: trimmed(2, 80),
@@ -113,9 +185,13 @@ export type SendMessageInput = z.infer<typeof sendMessageSchema>;
 
 export const reportSchema = z.object({
   reportedId: z.uuid(),
+  category: z.enum(REPORT_CATEGORIES).default("OTHER"),
   reason: trimmed(10, 1000),
+  /** A specific message from the reported member, visible to the reporter. */
+  messageId: z.uuid().optional(),
 });
-export type ReportInput = z.infer<typeof reportSchema>;
+/** Input shape: `category` may be omitted and defaults to OTHER. */
+export type ReportInput = z.input<typeof reportSchema>;
 
 export const createInviteSchema = z.object({ kind: z.enum(["WALI", "MAHRAM"]) });
 export const redeemInviteSchema = z.object({
@@ -201,7 +277,65 @@ export type AdminConnectionsQuery = z.infer<typeof adminConnectionsQuerySchema>;
 export const reportUpdateSchema = z.object({
   status: z.enum(["REVIEWED", "RESOLVED"]),
   note: optionalText(500),
+  severity: z.enum(REPORT_SEVERITIES).optional(),
+  /** What was done, e.g. "Warned", "Suspended 7 days", "No action". */
+  actionTaken: optionalText(200),
 });
+
+// ─── Safety Centre ────────────────────────────────────────────────────────────
+
+export const createSafetyCaseSchema = z
+  .object({
+    kind: z.enum(["APPEAL", "HELP"]),
+    subject: z.enum(SAFETY_CASE_SUBJECTS),
+    message: trimmed(10, 2000),
+  })
+  .refine(
+    (c) => (c.kind === "APPEAL" ? APPEAL_SUBJECTS : HELP_SUBJECTS).some((s) => s === c.subject),
+    { message: "That subject does not match the kind of request.", path: ["subject"] },
+  );
+export type CreateSafetyCaseInput = z.infer<typeof createSafetyCaseSchema>;
+
+/** Appeal from a suspended or banned member (who cannot sign in normally). */
+export const restrictedAppealSchema = z.object({ message: trimmed(10, 2000) });
+
+export const resolveSafetyCaseSchema = z.object({
+  outcome: z.enum(["UPHELD", "OVERTURNED", "ANSWERED"]),
+  response: trimmed(5, 2000),
+});
+export type ResolveSafetyCaseInput = z.infer<typeof resolveSafetyCaseSchema>;
+
+export interface SafetyCaseView {
+  id: string;
+  kind: "APPEAL" | "HELP";
+  subject: SafetyCaseSubject;
+  message: string;
+  status: "OPEN" | "RESOLVED";
+  outcome: "UPHELD" | "OVERTURNED" | "ANSWERED" | null;
+  response: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+/** What a reporter may know about their own report: never the outcome for the other member. */
+export interface MyReportView {
+  id: string;
+  reportedName: string;
+  category: ReportCategory;
+  status: ReportStatus;
+  createdAt: string;
+}
+
+export interface SafetyOverview {
+  reports: MyReportView[];
+  cases: SafetyCaseView[];
+  blockedCount: number;
+}
+
+export interface AdminSafetyCase extends SafetyCaseView {
+  member: AdminPerson & { accountStatus: AccountStatus };
+  handledBy: string | null;
+}
 export type ReportUpdateInput = z.infer<typeof reportUpdateSchema>;
 
 export const auditQuerySchema = z.object({
@@ -254,6 +388,11 @@ export interface SelfUser {
   completedModules: string[];
   hasPhoto: boolean;
   hasPassword: boolean;
+  emailVerified: boolean;
+  /** Version of the terms & privacy notice the member accepted; null if never. */
+  termsVersion: string | null;
+  /** Activity emails on (in-app notifications always appear). */
+  notifyEmail: boolean;
   authProvider: "password" | "google";
   createdAt: string;
 }
@@ -337,6 +476,7 @@ export interface ActivitySummary {
   pendingOutgoing: number;
   /** Messages from others that arrived since this user last opened each chat room. */
   unreadMessages: number;
+  unreadNotifications: number;
 }
 
 export interface PersonBrief {
@@ -473,8 +613,14 @@ export interface ReportRow {
   reporter: AdminPerson;
   reported: AdminPerson & { accountStatus: AccountStatus };
   reason: string;
+  category: ReportCategory;
+  severity: ReportSeverity;
+  messageExcerpt: string | null;
   status: ReportStatus;
   resolutionNote: string | null;
+  actionTaken: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
   createdAt: string;
 }
 
@@ -486,6 +632,7 @@ export interface FlaggedUser {
 export interface ModerationQueue {
   reports: ReportRow[];
   flagged: FlaggedUser[];
+  cases: AdminSafetyCase[];
 }
 
 export interface AuditLogView {
