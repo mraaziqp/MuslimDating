@@ -22,6 +22,8 @@
 - Pending-request cap enforced by a database trigger.
 
 ### Experience
+- Compatibility: the "% in common" score is gone. Cards show the strongest shared point; the profile sheet lists what you share and, neutrally, what is worth discussing. Only details both members share (including the viewer's own hidden fields) are compared.
+- Accurate chaperone wording: every chat opens with a mahram in the family lounge; the Direct room is described as private to the couple; "Wali / Mahram" labels corrected to "Mahram".
 - New **Account & privacy** page (gear icon in the top bar).
 - Visual direction: deep emerald primary, cream surfaces, gold highlights, Fraunces display serif for titles and wordmark; red reserved for danger. Theme colour and app icon SVG updated.
 - Confirm dialogs stay open when an action fails, instead of throwing an unhandled error.

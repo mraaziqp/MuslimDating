@@ -71,7 +71,7 @@ export function MetricsOverview() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatTile label="Total users" value={m.totalUsers} icon={<Users />} />
         <StatTile label="Pending wali requests" value={m.pendingWaliRequests} icon={<ShieldCheck />} />
-        <StatTile label="Active chaperoned chats" value={m.activeChaperonedChats} icon={<HeartHandshake />} />
+        <StatTile label="Active chats" value={m.activeChaperonedChats} icon={<HeartHandshake />} />
         <StatTile label="Reported accounts" value={m.reportedAccounts} icon={<Flag />} alert={m.reportedAccounts > 0} />
         <StatTile label="Messages (24h)" value={m.messagesLast24h} icon={<MessageSquare />} />
       </div>

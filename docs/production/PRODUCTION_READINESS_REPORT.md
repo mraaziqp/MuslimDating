@@ -48,7 +48,13 @@ not a code fault).
 | Testing | No E2E suite in the repo | Open — a smoke script was used for this pass |
 | PWA | Manifest + icons only; no service worker / offline page | Open |
 
-## Islamic product audit — chat rooms (**owner decision needed**)
+## Islamic product audit — chat rooms
+
+> **Decision (owner, 13 Dec 2026): keep the Direct room and correct the copy.** Done: the landing page,
+> Discover header, chat room, requests, family, profile and admin wording now say that every chat opens with
+> a mahram in the family lounge and that the Direct room is private to the couple; "Wali / Mahram" labels
+> became "Mahram". The readiness module's statement about how the app works (and its quiz question) was
+> corrected the same way; **the module still needs review by an Islamic adviser.**
 
 **What members are promised:**
 - Landing page: *"every step after it is deliberate, approved, and chaperoned"*, and *"A mahram joins the
@@ -101,7 +107,7 @@ draft legal pages, and the emerald/cream visual direction with a display serif.
 1. Run migration 0006 on Neon, deploy this branch (owner approval).
 2. Connect email (Resend) and test verification + reset on production; then require verification.
 3. Complete and legally review `/privacy` and `/terms`.
-4. Decide the Direct-room policy and correct the chat copy.
+4. ~~Decide the Direct-room policy~~ (decided; copy corrected). Adviser review of the readiness module.
 5. Real-device pass on iPhone and Android.
 6. Firebase authorised domain + one real Google sign-in.
 7. Moderation: report categories, message-level reports, appeal path (Safety Centre).

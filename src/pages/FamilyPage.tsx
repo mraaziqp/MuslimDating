@@ -90,7 +90,7 @@ export function FamilyPage() {
     <div className="mx-auto max-w-3xl space-y-6 p-4">
       <PageHeader
         title="Family & chaperones"
-        description="Walis approve connections; mahrams chaperone conversations. Links are made with single-use invite codes."
+        description="Walis approve connections; mahrams join the family lounge of each chat. Links are made with single-use invite codes."
       />
 
       {isSeeker && (
@@ -235,7 +235,7 @@ export function FamilyPage() {
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}
         title={`Remove ${removing?.person.displayName ?? "link"}?`}
-        description="They will no longer be able to approve connections or chaperone chats for this family member."
+        description="They will no longer be able to approve connections or join chats for this family member."
         confirmLabel="Remove link"
         destructive
         onConfirm={async () => {

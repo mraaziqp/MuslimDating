@@ -36,7 +36,7 @@ function ChatRow({ view }: { view: ConnectionView }) {
         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
           {view.status === "APPROVED" ? (
             <>
-              {isMahram ? <span>You are the chaperone</span> : view.mahram && <span>Chaperoned by {view.mahram.displayName}</span>}
+              {isMahram ? <span>You are the chaperone</span> : view.mahram && <span>Mahram: {view.mahram.displayName}</span>}
               {daysLeft <= 3 && (
                 <span className="flex items-center gap-1 text-amber-700">
                   <Clock className="size-3" />

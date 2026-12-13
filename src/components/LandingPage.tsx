@@ -84,7 +84,8 @@ export function LandingPage() {
               className="mx-auto max-w-2xl px-2 text-base text-slate-600 sm:text-xl"
             >
               A platform that honours Islamic principles of modesty, privacy, and family involvement. Discovering someone
-              is quick and enjoyable; every step after it is deliberate, approved, and chaperoned.
+              is quick and enjoyable; every step after it is deliberate and approved, and every conversation begins in a
+              family lounge with a mahram present.
             </motion.p>
 
             <motion.div

@@ -308,7 +308,7 @@ export function ChatRoomPage() {
         </div>
       )}
 
-      {/* Dual Channel Switcher: Family & Wali Lounge vs Direct Suitor Chat */}
+      {/* Two rooms: the chaperoned family lounge (with the mahram) and the couple's private direct room. */}
       {hasFamilyChat && isParty && (
         <div role="tablist" aria-label="Chat rooms" className="grid shrink-0 grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1">
           <button
@@ -325,7 +325,7 @@ export function ChatRoomPage() {
           >
             <Users className="size-4 shrink-0" />
             <span className="truncate sm:hidden">Family lounge</span>
-            <span className="hidden sm:inline">Family &amp; Wali Lounge</span>
+            <span className="hidden sm:inline">Family lounge (with mahram)</span>
             {chat.data.unread.FAMILY > 0 && (
               <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
                 {chat.data.unread.FAMILY}
@@ -367,22 +367,22 @@ export function ChatRoomPage() {
             <div>
               <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800 uppercase tracking-wide">
                 <Users className="size-3.5 text-emerald-600" />
-                Family &amp; Wali Lounge
+                Family lounge
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                Visible to both prospective spouses and the Wali / Mahram ({view.mahram?.displayName ?? "Chaperone"}).
-                Ideal for family introductions, guardian questions, and marriage logistics.
+                Chaperoned: visible to both of you and your mahram ({view.mahram?.displayName ?? "chaperone"}). Ideal
+                for introductions, family questions and marriage logistics.
               </p>
             </div>
           ) : (
             <div>
               <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-brand-800 uppercase tracking-wide">
                 <Lock className="size-3.5 text-brand-600" />
-                Personal Suitor Chat
+                Direct room
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                Direct conversation between prospective spouses to discuss compatibility, daily deen, and vision.
-                Keep conversations purposeful and mindful of Allah.
+                Private to the two of you; your mahram cannot see this room. Keep it purposeful, and write only what
+                you would be comfortable for your family to read.
               </p>
             </div>
           )}
@@ -425,7 +425,7 @@ export function ChatRoomPage() {
                       {message.senderName}
                       {mahram && (
                         <span className="ml-1 inline-flex items-center rounded-sm bg-emerald-100 px-1 py-0.2 text-[9px] font-bold text-emerald-800">
-                          Wali / Mahram
+                          Mahram
                         </span>
                       )}
                     </span>

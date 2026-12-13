@@ -63,7 +63,7 @@ export function RequestsPage() {
     <div className="mx-auto max-w-3xl space-y-8 p-4">
       <PageHeader
         title="Connection requests"
-        description="Every connection moves through wali review and recipient consent before a chaperoned chat opens."
+        description="Every connection moves through wali review and recipient consent before a chat opens, with a mahram in its family lounge."
       />
       {mine.length === 0 ? (
         <EmptyState

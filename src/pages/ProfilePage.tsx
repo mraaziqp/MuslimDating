@@ -204,7 +204,7 @@ function PhotoAndPrivacy({ user, onSaved }: { user: SelfUser; onSaved: (user: Se
             <Camera className="size-4 text-brand-500" /> Profile photo
           </CardTitle>
           <CardDescription>
-            Photos are stored privately and never shown in full until both of you consent inside an approved, chaperoned chat.
+            Photos are stored privately and never shown in full until both of you consent inside an approved chat.
             Location metadata is stripped on upload.
           </CardDescription>
         </CardHeader>

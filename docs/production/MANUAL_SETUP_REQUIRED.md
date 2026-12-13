@@ -35,8 +35,8 @@ Until 3–4 are done, sign-up still works; no emails are sent and "Forgot passwo
 |---|---|---|
 | 9 | `/privacy` and `/terms` are **drafts** with `[placeholders]`: legal entity, address, Information Officer contact, Neon region, section 72 transfer basis, retention periods, support email. A banner says "Draft" until approved. | Owner + a lawyer familiar with POPIA |
 | 10 | Readiness module content (`src/lib/readiness.ts`) and any new lessons. | A qualified Islamic adviser |
-| 11 | **Decision: the Direct chat room** — see PRODUCTION_READINESS_REPORT.md § Islamic product audit. | Owner (with adviser) |
-| 12 | **Decision: the "% in common" figure** on discovery cards (computed only from fields both members share, but it is a percentage score). | Owner |
+| 11 | ✅ Decided 13 Dec 2026: keep the Direct room, copy corrected. | — |
+| 12 | ✅ Decided 13 Dec 2026: percentage removed; plain-language shared points and "worth discussing" notes instead. | — |
 
 ## Assets and devices
 

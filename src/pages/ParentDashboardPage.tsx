@@ -110,7 +110,7 @@ export function ParentDashboardPage() {
           {list(inProgress, "Nothing in progress")}
         </TabsContent>
         <TabsContent value="active" className="mt-4">
-          {list(active, "No active chaperoned chats")}
+          {list(active, "No active chats")}
         </TabsContent>
         <TabsContent value="history" className="mt-4">
           {list(history, "No past decisions yet")}

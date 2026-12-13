@@ -65,7 +65,7 @@ export function ConnectionCard({ view, onChange, expanded = false }: ConnectionC
       onChange(next);
       // For the two members themselves the page celebrates the opened chat (see MatchDialog).
       if (next.status !== "APPROVED") toast.success("Approval recorded.");
-      else if (!isParty) toast.success("Approved — the chaperoned chat is now open.");
+      else if (!isParty) toast.success("Approved. The chat is now open, with a mahram in the family lounge.");
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {

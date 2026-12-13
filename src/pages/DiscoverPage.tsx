@@ -706,7 +706,7 @@ export function DiscoverPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Discover</h1>
           <p className="text-sm text-slate-600">
-            Swipe with intention: every request is reviewed, chaperoned, and limited to a few at a time.
+            Swipe with intention: every request needs consent, any required wali approval and a mahram, and only a few are open at a time.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

@@ -20,17 +20,18 @@ function Chip({ icon, children, className }: { icon: ReactNode; children: ReactN
 }
 
 export function CompatibilityBadge({ compatibility, className }: { compatibility: Compatibility; className?: string }) {
-  if (compatibility.score === null) return null;
+  const top = compatibility.reasons[0];
+  if (!top) return null;
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md",
+        "inline-flex max-w-[16rem] items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md",
         className,
       )}
       title="Based only on the details you have both shared"
     >
-      <Sparkles className="size-3.5 text-amber-300" />
-      {compatibility.score}% in common
+      <Sparkles className="size-3.5 shrink-0 text-gold-300" />
+      <span className="truncate">{top}</span>
     </span>
   );
 }
@@ -129,10 +130,11 @@ export function ProfileCard({ profile, compatibility }: { profile: DiscoverProfi
           </div>
         )}
 
-        {compatibility.reasons.length > 0 && (
-          <p className="hidden items-start gap-1.5 text-xs font-medium text-emerald-700 [@container_(min-height:360px)]:flex">
+        {/* The strongest shared point is already on the badge; the footer adds the next ones. */}
+        {compatibility.reasons.length > 1 && (
+          <p className="hidden items-start gap-1.5 text-xs font-medium text-brand-700 [@container_(min-height:360px)]:flex">
             <Sparkles className="mt-0.5 size-3.5 shrink-0" />
-            <span className="line-clamp-2">{compatibility.reasons.slice(0, 2).join(" · ")}</span>
+            <span className="line-clamp-2">{compatibility.reasons.slice(1, 3).join(" · ")}</span>
           </p>
         )}
       </div>
