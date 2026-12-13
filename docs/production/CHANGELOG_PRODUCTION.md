@@ -1,5 +1,15 @@
 # Production changelog
 
+## Unreleased — `feature/release-safety-net`
+
+### Release safety net
+- **CI** (`.github/workflows/ci.yml`) on every pull request and on `main`: typecheck, integration tests, production build, `npm audit` (production dependencies, high+), and the browser journeys.
+- **Browser journeys** (`e2e/`, Playwright): sign-up with consent and the readiness gate; under-18 profiles refused by the server; a request through the sender's wali, the recipient and her wali with a mahram before the chat opens; message notifications and the mahram's family-lounge-only view; report to the moderation queue with the message excerpt; ban, appeal and overturn; data export and account deletion. They run against a throwaway, freshly seeded PGlite database (`scripts/e2e-api.ts` refuses to start if `DATABASE_URL` is set).
+- **Uptime check** (`.github/workflows/uptime.yml`) every 15 minutes against production.
+- **Restore rehearsal** (`scripts/restore-rehearsal.sh`) and `INCIDENT_AND_RESTORE_RUNBOOK.md`. Found and handled: Neon dumps carry a `pg_attver` column option that plain Postgres rejects, which made a straight `pg_restore` lose most tables.
+- `SEED_PHOTOS=false` skips the seed's photo downloads.
+- Removed an unused import in `scripts/seed.ts` that failed the typecheck on `main`.
+
 ## Unreleased — `feature/production-readiness`
 
 ### Security & accounts

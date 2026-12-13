@@ -1,0 +1,40 @@
+# Checks the live site every 15 minutes. A failed run means the site or its
+# database is down: GitHub emails the person who last changed this schedule,
+# and the run shows red under Actions → Uptime.
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://muslim-dating.vercel.app
+    steps:
+      - name: Health, sign-in path and home page
+        run: |
+          check() {
+            # 1. API and database: /api/health is public and returns {"ok":true}.
+            curl -fsS --max-time 20 "$SITE/api/health" | grep -q '"ok":true' || return 1
+            # 2. A failed sign-in must be refused by the database-backed path, not error out.
+            code=$(curl -s -o /tmp/login.json -w "%{http_code}" --max-time 20 -X POST "$SITE/api/auth/login" \
+              -H "Content-Type: application/json" \
+              -d '{"identifier":"uptime-check@example.invalid","password":"uptime-check-not-a-password"}')
+            [ "$code" = 401 ] && grep -q INVALID_CREDENTIALS /tmp/login.json || return 1
+            # 3. The app itself is served.
+            curl -fsS --max-time 20 "$SITE/" | grep -q '<div id="root">' || return 1
+          }
+          for attempt in 1 2 3; do
+            if check; then echo "Site is up."; exit 0; fi
+            echo "Attempt $attempt failed; retrying in 30 s."
+            sleep 30
+          done
+          echo "::error::$SITE failed its health check three times in a row."
+          exit 1
