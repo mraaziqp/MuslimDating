@@ -6,6 +6,7 @@
  * Usage:
  *   npm run db:seed               (local pglite)
  *   npm run db:seed -- --force    (allows running against Neon/production)
+ *   SEED_PHOTOS=false npm run db:seed   (skip downloading portrait photos, e.g. in tests)
  */
 import "dotenv/config";
 import bcrypt from "bcryptjs";
@@ -19,7 +20,6 @@ import {
   messages,
   parentChildLinks,
   profilePhotos,
-  reports,
   users,
   type LinkKind,
   type NewUser,
@@ -485,6 +485,8 @@ try {
 
   // Helper to attach photo
   const attachPhoto = async (userId: string, photoId: string, displayName: string) => {
+    // Automated tests skip the downloads: faster, and no dependency on an outside image host.
+    if (process.env.SEED_PHOTOS === "false") return;
     try {
       const { fullBase64, blurBase64 } = await fetchPhotoBuffers(photoId);
       await db

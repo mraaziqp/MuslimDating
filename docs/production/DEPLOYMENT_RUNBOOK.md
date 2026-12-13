@@ -57,6 +57,7 @@ Never print values in logs, issues or reports.
   applies, so it is safe to leave.
 - **Data:** restore from the `pre-<release>` Neon branch only for data corruption (owner approval — it
   discards writes made since the branch).
+- Outages and restores step by step: `INCIDENT_AND_RESTORE_RUNBOOK.md`.
 
 ## Notes
 
