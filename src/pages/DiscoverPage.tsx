@@ -1,27 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   Bookmark,
   CircleHelp,
-  Heart,
-  Info,
-  LayoutGrid,
-  Layers,
   RefreshCw,
   RotateCcw,
   Search,
   SlidersHorizontal,
   Sparkles,
-  Undo2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { FilterSheet } from "../components/discover/FilterSheet";
 import { GateNotice, gateBlockReason } from "../components/discover/GateNotice";
-import { ProfileCard } from "../components/discover/ProfileCard";
+import { GuardianPrompt } from "../components/family/GuardianChecklist";
 import { ProfileGridCard } from "../components/discover/ProfileGridCard";
 import { ProfileSheet } from "../components/discover/ProfileSheet";
-import { SwipeDeck, type SwipeDeckHandle, type SwipeDirection } from "../components/discover/SwipeDeck";
 import {
   EMPTY_FILTERS,
   activeFilters,
@@ -46,18 +40,34 @@ import type { DiscoverProfile, FeedGate } from "../lib/contracts";
 import { cn } from "../lib/utils";
 
 type Tab = "today" | "browse" | "saved";
-type ViewMode = "deck" | "grid";
 /** Why a profile has left every list for the rest of this visit. */
 type GoneReason = "passed" | "requested" | "reported" | "blocked" | "unavailable";
 
 type LastAction =
   | { kind: "pass"; profile: DiscoverProfile }
-  | { kind: "save"; profile: DiscoverProfile }
   | { kind: "request"; profile: DiscoverProfile; connectionId: string };
 
 const PAGE_SIZE = 12;
-const DECK_REFILL_AT = 3;
-const VIEW_KEY = "nikahpath_discover_view";
+
+/** The introduction process, shown once to new seekers and from the help button. */
+const INTRO_STEPS = [
+  {
+    title: "Read the biodata",
+    body: "Faith, family, education and what each person is looking for. Photos stay private until you both agree inside a chaperoned chat.",
+  },
+  {
+    title: "Request an introduction",
+    body: "If your wali vets your requests, it goes to them first. The other person, and their wali where one is involved, then decide.",
+  },
+  {
+    title: "Talk with a mahram present",
+    body: "Once everyone agrees, a mahram is assigned and the conversation opens in the family lounge.",
+  },
+  {
+    title: "Involve your families and make istikhara",
+    body: "Take your time, keep it purposeful, and end things kindly if it is not right.",
+  },
+] as const;
 const INTRO_KEY = "nikahpath_discover_intro_seen";
 const TABS: readonly Tab[] = ["today", "browse", "saved"];
 
@@ -112,36 +122,6 @@ const EMPTY_BROWSE: BrowseState = {
   error: null,
 };
 
-function RoundAction({
-  label,
-  shortcut,
-  className,
-  children,
-  ...props
-}: {
-  label: string;
-  shortcut?: string;
-  className?: string;
-  children: ReactNode;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={shortcut ? `${label} (${shortcut})` : label}
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-full border bg-white shadow-md transition outline-none hover:scale-105 focus-visible:ring-4 focus-visible:ring-brand-300/60 active:scale-95 disabled:pointer-events-none disabled:opacity-35",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-}
-
 export function DiscoverPage() {
   const user = useCurrentUser();
   const isSeeker = user.role === "SOLO" || user.role === "DEPENDENT";
@@ -151,12 +131,6 @@ export function DiscoverPage() {
   const tab: Tab = TABS.find((t) => t === requestedTab) ?? "today";
   const setTab = (next: Tab) => setParams(next === "today" ? {} : { tab: next }, { replace: true });
 
-  const [view, setViewState] = useState<ViewMode>(() => (stored(VIEW_KEY) === "grid" ? "grid" : "deck"));
-  const setView = (next: ViewMode) => {
-    setViewState(next);
-    store(VIEW_KEY, next);
-  };
-  const deckMode = view === "deck" && tab !== "saved";
 
   const [filters, setFilters] = useState<DiscoverFilters>(EMPTY_FILTERS);
   const debouncedFilters = useDebouncedValue(filters, 350);
@@ -167,9 +141,6 @@ export function DiscoverPage() {
 
   const [gate, setGate] = useState<FeedGate>(OPEN_GATE);
   const [gone, setGone] = useState<ReadonlyMap<string, GoneReason>>(new Map());
-  /** Saved from the deck this visit: still on the shortlist, but not shown in the deck again. */
-  const [deckSeen, setDeckSeen] = useState<ReadonlySet<string>>(new Set());
-  const [lastAction, setLastAction] = useState<LastAction | null>(null);
 
   const [detail, setDetail] = useState<DiscoverProfile | null>(null);
   const [reporting, setReporting] = useState<DiscoverProfile | null>(null);
@@ -177,9 +148,7 @@ export function DiscoverPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [introOpen, setIntroOpen] = useState(() => stored(INTRO_KEY) === null);
-
-  const deck = useRef<SwipeDeckHandle>(null);
+  const [introOpen, setIntroOpen] = useState(() => isSeeker && stored(INTRO_KEY) === null);
 
   // ── Data ────────────────────────────────────────────────────────────────────
 
@@ -196,7 +165,6 @@ export function DiscoverPage() {
   latest.current = { browse, gone, query };
 
   const browseNeeded = tab === "browse";
-  const hideSaved = view === "deck";
 
   const loadBrowse = useCallback(
     async (mode: "replace" | "append") => {
@@ -204,17 +172,17 @@ export function DiscoverPage() {
       const held = latest.current;
       setBrowse((s) => ({ ...s, loading: mode === "replace", loadingMore: mode === "append", error: null }));
 
-      // Passing, saving (in the deck) and requesting all remove a profile from
+      // Passing and requesting both remove a profile from
       // the server's result set, so "the next page" is whatever follows the
       // profiles we still hold that the server still counts.
       let offset = 0;
       if (mode === "append") {
         if (!isSeeker) offset = held.browse.profiles.length;
-        else if (!hideSaved) offset = held.browse.profiles.filter((p) => !held.gone.has(p.id)).length;
+        else offset = held.browse.profiles.filter((p) => !held.gone.has(p.id)).length;
       }
 
       try {
-        const res = await api.searchSeekers({ ...held.query, pageSize: PAGE_SIZE, offset, hideSaved: hideSaved || undefined });
+        const res = await api.searchSeekers({ ...held.query, pageSize: PAGE_SIZE, offset });
         if (id !== browseRequest.current) return;
         setGate(res.gate);
         setBrowse((s) => {
@@ -243,7 +211,7 @@ export function DiscoverPage() {
         }));
       }
     },
-    [isSeeker, hideSaved],
+    [isSeeker],
   );
 
   useEffect(() => {
@@ -257,19 +225,10 @@ export function DiscoverPage() {
   const browseList = present(browse.profiles);
   const savedList = present(saved.data);
   const tabList = tab === "today" ? todayList : tab === "browse" ? browseList : savedList;
-  const deckItems = deckMode ? tabList.filter((p) => !deckSeen.has(p.id)) : [];
-  const topCard = deckItems[0] ?? null;
 
   const blockedReason = isSeeker
     ? gateBlockReason(gate)
-    : "Preview mode: only seeker accounts can send requests, save or pass.";
-
-  // Top the deck up before it runs dry.
-  const deckRunningLow =
-    deckMode && tab === "browse" && deckItems.length <= DECK_REFILL_AT && browse.hasMore && !browse.loading && !browse.loadingMore;
-  useEffect(() => {
-    if (deckRunningLow) void loadBrowse("append");
-  }, [deckRunningLow, loadBrowse]);
+    : "Preview mode: only seeker accounts can request introductions or keep a shortlist.";
 
   // ── Mutations ───────────────────────────────────────────────────────────────
 
@@ -321,28 +280,16 @@ export function DiscoverPage() {
 
   const pass = async (profile: DiscoverProfile) => {
     markGone(profile.id, "passed");
-    setLastAction({ kind: "pass", profile });
+    const action: LastAction = { kind: "pass", profile };
     setDetail(null);
     if (!isSeeker) return;
     try {
       await api.react(profile.id, "PASSED");
+      toast(`${profile.displayName} is hidden. They are never told.`, {
+        action: { label: "Undo", onClick: () => void undo(action) },
+      });
     } catch (err) {
       restore(profile.id);
-      toast.error(errorMessage(err));
-    }
-  };
-
-  /** Deck swipe-up: keep them on the shortlist and move on to the next card. */
-  const saveAndContinue = async (profile: DiscoverProfile) => {
-    setDeckSeen((prev) => new Set(prev).add(profile.id));
-    setLastAction({ kind: "save", profile });
-    setDetail(null);
-    if (profile.saved) return;
-    applySaved(profile, true);
-    try {
-      await api.react(profile.id, "SAVED");
-    } catch (err) {
-      applySaved(profile, false);
       toast.error(errorMessage(err));
     }
   };
@@ -360,7 +307,6 @@ export function DiscoverPage() {
   };
 
   const undo = async (action: LastAction) => {
-    setLastAction((current) => (current === action ? null : current));
     const { profile } = action;
     try {
       if (action.kind === "pass") {
@@ -370,23 +316,13 @@ export function DiscoverPage() {
           if (profile.saved) await resave(profile);
           else await api.clearReaction(profile.id);
         }
-      } else if (action.kind === "save") {
-        setDeckSeen((prev) => {
-          const next = new Set(prev);
-          next.delete(profile.id);
-          return next;
-        });
-        if (!profile.saved) {
-          applySaved(profile, false);
-          await api.clearReaction(profile.id);
-        }
       } else {
         await api.withdraw(action.connectionId);
         restore(profile.id);
         setGate((g) => ({ ...g, pendingOutgoing: Math.max(0, g.pendingOutgoing - 1) }));
         // Sending a request took them off the shortlist; put them back where they were.
         if (profile.saved) await resave(profile);
-        toast.info(`Request to ${profile.displayName} withdrawn.`);
+        toast.info(`Introduction request to ${profile.displayName} withdrawn.`);
       }
     } catch (err) {
       toast.error(errorMessage(err));
@@ -404,13 +340,12 @@ export function DiscoverPage() {
     try {
       const connection = await api.requestConnection(profile.id);
       const action: LastAction = { kind: "request", profile, connectionId: connection.id };
-      setLastAction(action);
-      setGate((g) => ({ ...g, pendingOutgoing: g.pendingOutgoing + 1 }));
+        setGate((g) => ({ ...g, pendingOutgoing: g.pendingOutgoing + 1 }));
       if (profile.saved) applySaved(profile, false);
       toast.success(
         connection.status === "PENDING_MALE_PARENT"
-          ? `Sent to your wali first — they review it before ${profile.displayName} sees it.`
-          : `Request sent to ${profile.displayName}${profile.waliInvolved ? " and their wali" : ""}.`,
+          ? `Sent to your wali first. They review it before ${profile.displayName} sees it.`
+          : `Introduction requested. ${profile.displayName}${profile.waliInvolved ? " and their wali" : ""} will decide.`,
         { action: { label: "Undo", onClick: () => void undo(action) } },
       );
     } catch (err) {
@@ -435,58 +370,15 @@ export function DiscoverPage() {
     try {
       await api.resetPasses();
       setGone((prev) => new Map([...prev].filter(([, reason]) => reason !== "passed")));
-      setLastAction(null);
       void today.reload({ silent: true });
       if (browseNeeded) void loadBrowse("replace");
-      toast.success("Passed profiles are back in Discover.");
+      toast.success("Hidden profiles are back.");
     } catch (err) {
       toast.error(errorMessage(err));
     }
   };
 
-  // ── Deck wiring ─────────────────────────────────────────────────────────────
-
-  const canSwipe = (_profile: DiscoverProfile, direction: SwipeDirection) => {
-    if (direction === "left") return true;
-    if (direction === "up") {
-      if (!isSeeker) setNotice("Preview mode: only seeker accounts can save profiles.");
-      return isSeeker;
-    }
-    if (blockedReason) setNotice(blockedReason);
-    return blockedReason === null;
-  };
-
-  const onSwipe = (profile: DiscoverProfile, direction: SwipeDirection) => {
-    if (direction === "left") void pass(profile);
-    else if (direction === "up") void saveAndContinue(profile);
-    else void sendRequest(profile);
-  };
-
-  const introVisible = introOpen && deckMode;
-  const dialogOpen = detail !== null || reporting !== null || blocking !== null || notice !== null || filtersOpen || introVisible;
-  const shortcuts = useRef({ undo, lastAction, topCard });
-  shortcuts.current = { undo, lastAction, topCard };
-
-  useEffect(() => {
-    if (!deckMode || dialogOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target?.closest("input, textarea, select, [contenteditable]")) return;
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      // Enter and Space keep their normal meaning on a focused button or link.
-      const onControl = target?.closest("button, a") != null;
-      const { topCard: top, lastAction: last, undo: undoLast } = shortcuts.current;
-      if (event.key === "ArrowLeft") deck.current?.swipe("left");
-      else if (event.key === "ArrowRight") deck.current?.swipe("right");
-      else if (event.key === "ArrowUp") deck.current?.swipe("up");
-      else if ((event.key === "Enter" || event.key === " ") && top && !onControl) setDetail(top);
-      else if ((event.key === "Backspace" || event.key.toLowerCase() === "z") && last) void undoLast(last);
-      else return;
-      event.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [deckMode, dialogOpen]);
+  const introVisible = introOpen;
 
   const closeIntro = () => {
     setIntroOpen(false);
@@ -510,8 +402,8 @@ export function DiscoverPage() {
       return (
         <EmptyState
           icon={<Bookmark />}
-          title="Nothing saved yet"
-          description="Swipe a card up, or tap the bookmark, to keep someone here while you think it over or talk to your family."
+          title="Your shortlist is empty"
+          description="Add someone to your shortlist to come back to them while you make istikhara or talk to your family."
           action={
             <Button onClick={() => setTab("browse")} className="bg-brand-600 text-white hover:bg-brand-700">
               Browse profiles
@@ -557,12 +449,7 @@ export function DiscoverPage() {
             )}
             {canBringBack && (
               <Button variant="outline" onClick={() => void bringBackPassed()}>
-                <RefreshCw /> Review passed profiles again
-              </Button>
-            )}
-            {deckSeen.size > 0 && (
-              <Button variant="outline" onClick={() => setTab("saved")}>
-                <Bookmark /> View saved
+                <RefreshCw /> Show hidden profiles again
               </Button>
             )}
           </div>
@@ -593,70 +480,8 @@ export function DiscoverPage() {
   );
 
   const body = () => {
-    if (loading) return deckMode ? <DeckSkeleton /> : <PageLoader label="Finding profiles…" />;
+    if (loading) return <PageLoader label="Finding profiles…" />;
     if (error) return <ErrorState error={error} onRetry={retry} />;
-
-    if (deckMode) {
-      if (deckItems.length === 0) {
-        if (tab === "browse" && (browse.loadingMore || browse.hasMore)) return <DeckSkeleton />;
-        return <div className="flex flex-1 items-center justify-center">{emptyState()}</div>;
-      }
-      return (
-        <>
-          <div className="flex min-h-0 flex-1 items-center justify-center pb-3">
-            <SwipeDeck
-              ref={deck}
-              items={deckItems}
-              getKey={(profile) => profile.id}
-              renderCard={(profile) => <ProfileCard profile={profile} compatibility={compatibility(user, profile)} />}
-              canSwipe={canSwipe}
-              onSwipe={onSwipe}
-              onOpen={setDetail}
-              className="h-full max-h-[40rem] w-full max-w-sm"
-            />
-          </div>
-          <div className="flex shrink-0 items-center justify-center gap-2.5 min-[380px]:gap-3 sm:gap-4">
-            <RoundAction
-              label="Undo"
-              shortcut="Z"
-              disabled={lastAction === null}
-              onClick={() => lastAction && void undo(lastAction)}
-              className="size-10 border-slate-200 text-slate-500 min-[380px]:size-11"
-            >
-              <Undo2 className="size-5" />
-            </RoundAction>
-            <RoundAction label="Pass" shortcut="←" onClick={() => deck.current?.swipe("left")} className="size-13 border-slate-200 text-slate-600 min-[380px]:size-14">
-              <X className="size-7" strokeWidth={2.5} />
-            </RoundAction>
-            <RoundAction
-              label="Save for later"
-              shortcut="↑"
-              onClick={() => deck.current?.swipe("up")}
-              className="size-11 border-amber-200 text-amber-500 min-[380px]:size-12"
-            >
-              <Bookmark className="size-5 fill-current" />
-            </RoundAction>
-            <RoundAction
-              label="Send a connection request"
-              shortcut="→"
-              disabled={sending !== null}
-              onClick={() => deck.current?.swipe("right")}
-              className="size-15 border-brand-600 bg-brand-600 text-white shadow-lg shadow-brand-600/30 min-[380px]:size-16"
-            >
-              <Heart className="size-7 fill-current" />
-            </RoundAction>
-            <RoundAction
-              label="View full profile"
-              shortcut="Enter"
-              onClick={() => topCard && setDetail(topCard)}
-              className="size-10 border-slate-200 text-slate-500 min-[380px]:size-11"
-            >
-              <Info className="size-5" />
-            </RoundAction>
-          </div>
-        </>
-      );
-    }
 
     if (tabList.length === 0) return emptyState();
     return (
@@ -670,7 +495,7 @@ export function DiscoverPage() {
               onOpen={setDetail}
               onInterested={(p) => void sendRequest(p)}
               onPass={tab === "saved" ? (p) => void toggleSave(p) : (p) => void pass(p)}
-              passLabel={tab === "saved" ? "Remove" : "Pass"}
+              passLabel={tab === "saved" ? "Remove" : "Not for me"}
               onToggleSave={isSeeker && tab !== "saved" ? (p) => void toggleSave(p) : undefined}
               requestDisabled={!isSeeker}
               busy={sending === profile.id}
@@ -698,44 +523,43 @@ export function DiscoverPage() {
     <div
       className={cn(
         "mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 pt-3 sm:gap-4 sm:px-6 sm:pt-6",
-        // The deck fills the viewport between the top bar and the mobile tab bar.
-        deckMode && "h-[max(calc(100dvh-var(--nav-h)-var(--tabbar-h)-var(--safe-bottom)-var(--page-pb)),26rem)]",
       )}
     >
-      <header className={cn("flex-wrap items-end justify-between gap-3", deckMode ? "hidden sm:flex" : "flex")}>
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Discover</h1>
-          <p className="text-sm text-slate-600">
-            Swipe with intention: every request needs consent, any required wali approval and a mahram, and only a few are open at a time.
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-brand-950 sm:text-3xl">Introductions</h1>
+          <p className="max-w-2xl text-sm text-slate-600">
+            Read biodata with your family in mind. Every introduction needs the other person's consent, their wali's approval where
+            one is involved, and a mahram before any conversation.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!isSeeker && <Badge className="h-7 bg-purple-100 px-3 text-purple-800">Preview mode</Badge>}
           <Badge variant="outline" className="h-7 bg-white px-3 text-slate-600">
-            {gate.activeChats}/{gate.maxActiveChats} active chats
+            {gate.activeChats}/{gate.maxActiveChats} conversations
           </Badge>
           <Badge variant="outline" className="h-7 bg-white px-3 text-slate-600">
-            {gate.pendingOutgoing}/{gate.maxPendingOutgoing} pending requests
+            {gate.pendingOutgoing}/{gate.maxPendingOutgoing} requests waiting
           </Badge>
         </div>
       </header>
 
       {isSeeker && <GateNotice gate={gate} />}
+      <GuardianPrompt user={user} />
 
-      {/* Stacked on phones and tablets; side by side on wide screens, where height is the scarcer resource for the deck. */}
+      {/* Stacked on phones and tablets; side by side on wide screens. */}
       <div className="flex shrink-0 flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
-        <div role="tablist" aria-label="Discover" className="flex shrink-0 gap-1 rounded-2xl bg-slate-200/70 p-1 sm:max-w-md lg:w-96">
-          {tabButton("today", "Today", todayList.length)}
+        <div role="tablist" aria-label="Introductions" className="flex shrink-0 gap-1 rounded-2xl bg-slate-200/70 p-1 sm:max-w-md lg:w-96">
+          {tabButton("today", "Suggested", todayList.length)}
           {tabButton("browse", "Browse")}
-          {tabButton("saved", "Saved", savedList.length)}
+          {tabButton("saved", "Shortlist", savedList.length)}
         </div>
 
-        {/* One utility row for every tab, so the deck below never shifts when switching. */}
+        {/* One utility row for every tab, so the list below never shifts when switching. */}
         <div className="flex min-h-10 min-w-0 shrink-0 items-center gap-2 lg:flex-1">
           {tab === "browse" ? (
             <>
-              {/* In the phone deck the keyword box lives in the filter sheet, leaving the height to the card. */}
-              <div className={cn("relative flex-1", deckMode && "hidden sm:block")}>
+              <div className="relative flex-1">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
                 <Input
                   type="search"
@@ -749,18 +573,11 @@ export function DiscoverPage() {
               </div>
               <Button
                 variant="outline"
-                className={cn("h-10 rounded-xl bg-white px-3", deckMode && "max-sm:flex-1 max-sm:justify-start")}
+                className="h-10 rounded-xl bg-white px-3"
                 onClick={() => setFiltersOpen(true)}
               >
                 <SlidersHorizontal />
-                {deckMode ? (
-                  <>
-                    <span className="truncate sm:hidden">{filters.q.trim() ? `“${filters.q.trim()}”` : "Search & filters"}</span>
-                    <span className="hidden sm:inline">Filters</span>
-                  </>
-                ) : (
-                  "Filters"
-                )}
+                Filters
                 {filterCount > 0 && (
                   <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
                     {filterCount}
@@ -771,54 +588,27 @@ export function DiscoverPage() {
           ) : (
             <p className="min-w-0 flex-1 truncate text-sm text-slate-500">
               {tab === "today"
-                ? "Chosen for you today"
+                ? "Suggested for you today"
                 : savedList.length === 0
                   ? "Your private shortlist"
-                  : `${savedList.length} saved · only you can see this list`}
+                  : `${savedList.length} on your shortlist · only you can see it`}
             </p>
           )}
-          {tab !== "saved" && (
-            <div className="flex shrink-0 items-center gap-1 rounded-2xl bg-slate-200/70 p-1">
-              {(
-                [
-                  ["deck", "Card view", <Layers key="deck" className="size-4" />],
-                  ["grid", "Grid view", <LayoutGrid key="grid" className="size-4" />],
-                ] as const
-              ).map(([mode, label, icon]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-label={label}
-                  aria-pressed={view === mode}
-                  title={label}
-                  onClick={() => setView(mode)}
-                  className={cn(
-                    "flex h-9 w-10 items-center justify-center rounded-xl transition-colors",
-                    view === mode ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800",
-                  )}
-                >
-                  {icon}
-                </button>
-              ))}
-            </div>
-          )}
-          {deckMode && (
-            <button
-              type="button"
-              aria-label="How Discover works"
-              title="How Discover works"
-              onClick={() => setIntroOpen(true)}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-800"
-            >
-              <CircleHelp className="size-5" />
-            </button>
-          )}
+          <button
+            type="button"
+            aria-label="How introductions work"
+            title="How introductions work"
+            onClick={() => setIntroOpen(true)}
+            className="flex size-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-800"
+          >
+            <CircleHelp className="size-5" />
+          </button>
         </div>
 
       </div>
 
       {tab === "browse" && chips.length > 0 && (
-        <div className={cn("no-scrollbar -mx-4 shrink-0 items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0", deckMode ? "hidden sm:flex" : "flex")}>
+        <div className={cn("no-scrollbar -mx-4 shrink-0 items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0", "flex")}>
           {chips.map((chip) => (
             <button
               key={chip.key}
@@ -892,50 +682,30 @@ export function DiscoverPage() {
       <Dialog open={introVisible} onOpenChange={(open) => !open && closeIntro()}>
         <DialogContent className="rounded-3xl sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">How Discover works</DialogTitle>
-            <DialogDescription>Three gestures, each one deliberate. Buttons and arrow keys do the same.</DialogDescription>
+            <DialogTitle className="font-display text-xl font-semibold">How introductions work</DialogTitle>
+            <DialogDescription>
+              NikahPath is for marriage, with family involved from the start. Every step is deliberate.
+            </DialogDescription>
           </DialogHeader>
-          <ul className="space-y-3 text-sm text-slate-700">
-            <li className="flex items-start gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white">
-                <Heart className="size-4 fill-current" />
-              </span>
-              <span>
-                <strong className="block text-slate-900">Swipe right to send a request</strong>
-                It is a real request, reviewed by walis where they are involved. You can hold {gate.maxPendingOutgoing} at a
-                time and undo straight away.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-                <Bookmark className="size-4 fill-current" />
-              </span>
-              <span>
-                <strong className="block text-slate-900">Swipe up to save for later</strong>
-                Keep someone on your shortlist while you make istikhara or talk to your family.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-                <X className="size-4" strokeWidth={2.5} />
-              </span>
-              <span>
-                <strong className="block text-slate-900">Swipe left to pass</strong>
-                Private and kind: they are never told, and the profile stays out of your way.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-                <Info className="size-4" />
-              </span>
-              <span>
-                <strong className="block text-slate-900">Tap a card for the full profile</strong>
-                Read the whole biodata and what you have in common before deciding.
-              </span>
-            </li>
-          </ul>
+          <ol className="space-y-3 text-sm text-slate-700">
+            {INTRO_STEPS.map((step, index) => (
+              <li key={step.title} className="flex items-start gap-3">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 font-display text-sm font-semibold text-brand-800">
+                  {index + 1}
+                </span>
+                <span>
+                  <strong className="block text-slate-900">{step.title}</strong>
+                  {step.body}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="text-xs text-slate-500">
+            Hiding a profile or adding it to your shortlist is private: nobody is told. You can hold {gate.maxPendingOutgoing}{" "}
+            requests and {gate.maxActiveChats} conversations at a time.
+          </p>
           <DialogFooter>
-            <Button onClick={closeIntro} className="h-9 bg-brand-600 px-4 text-white hover:bg-brand-700">
+            <Button onClick={closeIntro} className="h-9 bg-brand-700 px-4 text-white hover:bg-brand-800">
               Bismillah, let's begin
             </Button>
           </DialogFooter>
@@ -961,14 +731,6 @@ export function DiscoverPage() {
           onBlocked={() => markGone(blocking.id, "blocked")}
         />
       )}
-    </div>
-  );
-}
-
-function DeckSkeleton() {
-  return (
-    <div className="flex min-h-0 flex-1 items-center justify-center pb-3" role="status" aria-label="Loading profiles">
-      <div className="h-full max-h-[40rem] w-full max-w-sm animate-pulse rounded-[1.75rem] bg-slate-200/80" />
     </div>
   );
 }

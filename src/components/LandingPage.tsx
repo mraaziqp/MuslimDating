@@ -32,8 +32,8 @@ const STEPS = [
   },
   {
     icon: <Compass className="size-5" />,
-    title: "Discover",
-    description: "Swipe through profiles chosen for you each day, or browse with filters. Save, pass, or send a request.",
+    title: "Introductions",
+    description: "Read biodata suggested for you each day, or browse with filters. Keep a private shortlist and request an introduction when you are ready.",
   },
   {
     icon: <ShieldCheck className="size-5" />,
@@ -71,10 +71,10 @@ export function LandingPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
-              className="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl md:text-7xl"
+              className="font-display text-4xl font-semibold tracking-tight text-brand-950 sm:text-5xl md:text-6xl"
             >
-              Intentional Matchmaking <br className="hidden sm:block" />
-              <span className="text-brand-600">Rooted in Faith</span>
+              Marriage introductions <br className="hidden sm:block" />
+              <span className="text-brand-600">with your family involved</span>
             </motion.h1>
 
             <motion.p
@@ -83,9 +83,9 @@ export function LandingPage() {
               transition={{ delay: 0.2 }}
               className="mx-auto max-w-2xl px-2 text-base text-slate-600 sm:text-xl"
             >
-              A platform that honours Islamic principles of modesty, privacy, and family involvement. Discovering someone
-              is quick and enjoyable; every step after it is deliberate and approved, and every conversation begins in a
-              family lounge with a mahram present.
+              For Muslims seeking nikah, built on modesty, privacy and family involvement. Walis can review every request,
+              photos stay private until both people agree, and every conversation begins in a family lounge with a mahram
+              present.
             </motion.p>
 
             <motion.div
@@ -125,7 +125,7 @@ export function LandingPage() {
 
       <section id="how-it-works" className="scroll-mt-20 py-12 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="mb-10 text-center text-2xl font-bold text-slate-900 sm:text-3xl">From first look to first conversation</h2>
+          <h2 className="mb-10 text-center text-2xl font-bold text-slate-900 sm:text-3xl">From introduction to nikah, step by step</h2>
           <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, index) => (
               <li key={step.title} className="relative rounded-2xl border border-slate-100 bg-slate-50/70 p-6">

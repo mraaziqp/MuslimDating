@@ -154,7 +154,7 @@ export async function sendMessage(
       userId,
       kind: "NEW_MESSAGE" as const,
       title: `New message from ${sender?.displayName ?? "a member"}`,
-      body: channel === "FAMILY" ? "In the family lounge" : "In your direct chat",
+      body: channel === "FAMILY" ? "In the family lounge" : "In your private room",
       link: `/chat/${conn.id}`,
       connectionId: conn.id,
     })),

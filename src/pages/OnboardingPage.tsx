@@ -314,16 +314,23 @@ function ProfileSetup({ user }: { user: SelfUser }) {
           {role === "SOLO" && (
             <div className="flex items-center justify-between gap-4 rounded-xl border border-brand-100 bg-brand-50 p-3">
               <div>
-                <Label className="text-brand-900">Wali vetting</Label>
-                <p className="text-xs text-brand-700">My wali approves my outgoing requests before they are sent.</p>
+                <Label className="text-brand-900">Wali review</Label>
+                <p className="text-xs text-brand-700">My wali approves my introductions before any conversation opens.</p>
               </div>
-              <Switch checked={vetting} onCheckedChange={(checked) => setVetting(checked)} />
+              <Switch checked={vetting} onCheckedChange={(checked) => setVetting(checked)} aria-label="Wali review" />
             </div>
+          )}
+          {role === "SOLO" && gender === "female" && !vetting && (
+            <p className="flex items-start gap-2 rounded-xl border border-gold-200 bg-gold-50 p-3 text-xs text-gold-900">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0" />
+              We strongly encourage sisters to involve their wali. Switch on wali review, or choose “Seeker with Wali”. Either
+              way, you can link your wali and a mahram from the Family page after setup.
+            </p>
           )}
           {role === "DEPENDENT" && (
             <p className="flex items-start gap-2 rounded-xl bg-brand-50 p-3 text-xs text-brand-800">
               <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-              After setup, invite your wali from the Family page so they can approve your connections.
+              After setup, invite your wali (and a mahram, if you like) from the Family page so they can approve your introductions.
             </p>
           )}
         </CardContent>

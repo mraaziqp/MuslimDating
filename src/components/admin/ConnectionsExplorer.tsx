@@ -60,7 +60,7 @@ function TranscriptBody({ connectionId }: { connectionId: string }) {
                 <span className="font-semibold text-slate-700">
                   {message.senderName}
                   {message.senderRole === "MAHRAM" && " · Mahram"}
-                  {message.channel === "DIRECT" ? " · Direct chat" : " · Family lounge"}
+                  {message.channel === "DIRECT" ? " · Private room" : " · Family lounge"}
                 </span>
                 <time dateTime={message.createdAt}>{format(new Date(message.createdAt), "d MMM yyyy, HH:mm")}</time>
               </div>

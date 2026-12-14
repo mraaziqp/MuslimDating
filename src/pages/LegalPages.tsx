@@ -56,7 +56,7 @@ export function PrivacyPage() {
       <h2>Who can see what</h2>
       <ul>
         <li>Other seekers see only the profile fields you have not hidden, and a blurred thumbnail instead of your photo until you both consent in an active chat.</li>
-        <li>Your linked wali sees the requests that need their approval and the profiles involved. Your mahram can read and post in the family lounge of a chat they chaperone, but not in the direct chat between the two of you.</li>
+        <li>Your linked wali sees the requests that need their approval and the profiles involved. Your mahram can read and post in the family lounge of a chat they chaperone, but not in the private room between the two of you.</li>
         <li>Administrators can see account records and conversations to keep members safe. Every time an administrator opens a conversation, it is recorded in a log that cannot be edited.</li>
       </ul>
 

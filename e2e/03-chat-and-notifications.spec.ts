@@ -12,7 +12,7 @@ test("a direct message notifies the other suitor, and the mahram sees only the f
   const chatPath = new URL(maryam.page.url()).pathname;
   const chatId = chatPath.split("/").pop()!;
 
-  await maryam.page.getByRole("tab", { name: /Personal Suitor Chat|Direct chat/ }).click();
+  await maryam.page.getByRole("tab", { name: /Private room/ }).click();
   await maryam.page.getByLabel("Message", { exact: true }).fill(text);
   await maryam.page.getByLabel("Message", { exact: true }).press("Enter");
   await expect(maryam.page.getByText(text)).toBeVisible();
@@ -25,11 +25,11 @@ test("a direct message notifies the other suitor, and the mahram sees only the f
   await expect(yusuf.page.getByRole("link", { name: /^Notifications, \d+ unread$/ })).toBeVisible();
   await yusuf.page.goto("/notifications");
   const notice = yusuf.page.getByRole("link", { name: /New message from .*Maryam/ }).first();
-  await expect(notice).toContainText("In your direct chat");
+  await expect(notice).toContainText("In your private room");
   await expect(notice).not.toContainText(text);
   await notice.click();
   await expect(yusuf.page).toHaveURL(new RegExp(`${chatPath}$`));
-  await yusuf.page.getByRole("tab", { name: /Personal Suitor Chat|Direct chat/ }).click();
+  await yusuf.page.getByRole("tab", { name: /Private room/ }).click();
   await expect(yusuf.page.getByText(text)).toBeVisible();
   // Reading the notifications page clears the badge.
   await expect(yusuf.page.getByRole("link", { name: "Notifications", exact: true })).toBeVisible();

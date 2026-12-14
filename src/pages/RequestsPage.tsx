@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Send } from "lucide-react";
 import { ConnectionCard } from "../components/connections/ConnectionCard";
+import { GuardianPrompt } from "../components/family/GuardianChecklist";
+import { useCurrentUser } from "../context/AuthContext";
 import { MatchDialog } from "../components/connections/MatchDialog";
 import { EmptyState, ErrorState, PageHeader, PageLoader } from "../components/shared/PageState";
 import { buttonVariants } from "../components/ui/button";
@@ -35,6 +37,7 @@ function Section({
 }
 
 export function RequestsPage() {
+  const user = useCurrentUser();
   const connections = useAsync(() => api.connections(), []);
   const [opened, setOpened] = useState<ConnectionView | null>(null);
   usePolling(() => void connections.reload({ silent: true }), 20_000);
@@ -62,17 +65,18 @@ export function RequestsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 p-4">
       <PageHeader
-        title="Connection requests"
-        description="Every connection moves through wali review and recipient consent before a chat opens, with a mahram in its family lounge."
+        title="Introduction requests"
+        description="Every introduction moves through wali review and consent before a conversation opens, with a mahram present in its family lounge."
       />
+      <GuardianPrompt user={user} />
       {mine.length === 0 ? (
         <EmptyState
           icon={<Send />}
           title="No requests yet"
-          description="When you send or receive a connection request it will appear here with its approval progress."
+          description="When you request an introduction, or someone requests one with you, it appears here with its approval progress."
           action={
             <Link to="/discover" className={buttonVariants({ variant: "outline" })}>
-              Discover today's picks
+              See today's suggestions
             </Link>
           }
         />

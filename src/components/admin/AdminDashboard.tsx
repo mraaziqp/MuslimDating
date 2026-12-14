@@ -34,7 +34,7 @@ export function AdminDashboard() {
         actions={
           <Link to="/discover?tab=browse" className={cn(buttonVariants({ size: "sm" }), "gap-1.5 bg-brand-600 text-white hover:bg-brand-700")}>
             <Eye className="size-3.5" />
-            Preview Discover as a member
+            Preview introductions as a member
           </Link>
         }
       />

@@ -50,5 +50,5 @@ Until 3–4 are done, sign-up still works; no emails are sent and "Forgot passwo
 | # | What |
 |---|---|
 | 13 | ✅ Done 13 Dec 2026: PNG icons regenerated from `public/icons/icon.svg`, plus a maskable icon. |
-| 14 | Test on a real iPhone (Safari) and a real Android phone (Chrome): sign-up, Discover swipes, chat keyboard, settings. |
+| 14 | Test on a real iPhone (Safari) and a real Android phone (Chrome): sign-up, Introductions, chat keyboard, settings. |
 | 15 | Rotate the administrator password to 16+ random characters: `DATABASE_URL=… ADMIN_PASSWORD=… npm run create-admin -- <username>`. |
