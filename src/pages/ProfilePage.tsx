@@ -266,16 +266,17 @@ function PhotoAndPrivacy({ user, onSaved }: { user: SelfUser; onSaved: (user: Se
           {isSeeker && (
             <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-3">
               <div>
-                <p className="text-sm font-semibold">Wali vetting</p>
+                <p className="text-sm font-semibold" id="wali-review-label">Wali review</p>
                 <p className="text-xs text-slate-500">
                   {user.role === "DEPENDENT"
                     ? "Always on for seekers with a wali."
-                    : "Your wali approves outgoing requests, and incoming requests also need their approval."}
+                    : "Your wali approves every introduction, sent or received, before a conversation opens."}
                 </p>
               </div>
               <Switch
                 checked={user.requiresParentalVetting}
                 disabled={user.role === "DEPENDENT"}
+                aria-labelledby="wali-review-label"
                 onCheckedChange={(checked) => void update({ requiresParentalVetting: checked })}
               />
             </div>

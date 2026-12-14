@@ -93,7 +93,7 @@ describe("message notifications", () => {
     const mahramMessages = (await listNotifications(db(), mahram.id)).items.filter((n) => n.kind === "NEW_MESSAGE");
     // Coalesced: one unread notification per chat, refreshed by later messages.
     expect(sisterMessages).toHaveLength(1);
-    expect(sisterMessages[0]?.body).toBe("In your direct chat");
+    expect(sisterMessages[0]?.body).toBe("In your private room");
     expect(mahramMessages).toHaveLength(1);
     expect(mahramMessages[0]?.body).toBe("In the family lounge");
     expect(JSON.stringify(sisterMessages)).not.toContain("direct question");

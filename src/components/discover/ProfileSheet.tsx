@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bookmark, BookmarkCheck, Ban, CheckCircle2, Flag, Heart, Lock, MapPin, MessageCircleQuestion, ShieldCheck, StickyNote, Users, X } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, Ban, CheckCircle2, Flag, Lock, MapPin, MessageCircleQuestion, Send, ShieldCheck, StickyNote, Users, X } from "lucide-react";
 import type { Compatibility } from "../../lib/compatibility";
 import type { DiscoverProfile } from "../../lib/contracts";
 import { ProfileDetails } from "../shared/ProfileDetails";
@@ -50,7 +50,7 @@ function PrivateNote({ profile, onSave }: { profile: DiscoverProfile; onSave: (p
   );
 }
 
-/** The full biodata, opened from a card. Every decision available on the deck is available here too. */
+/** The full biodata, opened from a card, with the same decisions as the card. */
 export function ProfileSheet({
   profile,
   compatibility,
@@ -68,21 +68,21 @@ export function ProfileSheet({
     <Dialog open={profile !== null} onOpenChange={(open) => !open && onClose()}>
       {profile && (
         <DialogContent showCloseButton={false} className="max-h-[92dvh] gap-0 overflow-y-auto rounded-3xl p-0 max-sm:pb-0 sm:max-w-xl">
-          <div className="relative h-44 shrink-0 sm:h-52">
-            <ProfileVisual profile={profile} className="absolute inset-0" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+          <div className="relative h-36 shrink-0">
+            <ProfileVisual profile={profile} size="lg" className="absolute inset-0" />
             <DialogClose
               aria-label="Close profile"
-              className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition hover:bg-black/65"
+              className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
             >
               <X className="size-4" />
             </DialogClose>
-            <div className="absolute inset-x-5 bottom-4 text-white">
-              <DialogTitle className="text-2xl leading-tight font-extrabold tracking-tight">
+          </div>
+          <div className="border-b border-cream-200 px-5 pt-4 pb-4 text-center">
+              <DialogTitle className="font-display text-2xl leading-tight font-semibold text-brand-950">
                 {profile.displayName}
-                {profile.age !== null && <span className="font-normal text-white/80">, {profile.age}</span>}
+                {profile.age !== null && <span className="font-normal text-slate-500">, {profile.age}</span>}
               </DialogTitle>
-              <DialogDescription className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
+              <DialogDescription className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-slate-600">
                 {profile.location && (
                   <span className="flex items-center gap-1">
                     <MapPin className="size-3.5" /> {profile.location}
@@ -93,7 +93,6 @@ export function ProfileSheet({
                   {profile.waliInvolved ? "Wali involved" : "Independent seeker"}
                 </span>
               </DialogDescription>
-            </div>
           </div>
 
           <div className="space-y-5 p-5">
@@ -174,27 +173,28 @@ export function ProfileSheet({
 
           <div className="sticky bottom-0 z-10 flex items-center gap-2 border-t border-slate-100 bg-white/95 px-5 pt-3 pb-[max(0.75rem,var(--safe-bottom))] backdrop-blur-md sm:pb-3">
             {onPass && (
-              <Button variant="outline" className="h-11 rounded-xl px-4" onClick={() => onPass(profile)} aria-label="Pass">
-                <X /> <span className="max-[359px]:sr-only">Pass</span>
+              <Button variant="ghost" className="h-11 rounded-xl px-3 text-slate-500" onClick={() => onPass(profile)}>
+                Not for me
               </Button>
             )}
             {onToggleSave && (
               <Button
                 variant="outline"
-                className="h-11 rounded-xl border-amber-200 px-4 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                className="h-11 rounded-xl border-gold-200 px-3 text-gold-700 hover:bg-gold-50"
                 onClick={() => onToggleSave(profile)}
                 aria-pressed={profile.saved}
+                aria-label={profile.saved ? "Remove from shortlist" : "Add to shortlist"}
               >
-                {profile.saved ? <BookmarkCheck /> : <Bookmark />}
-                <span className="max-[359px]:sr-only">{profile.saved ? "Saved" : "Save"}</span>
+                {profile.saved ? <BookmarkCheck /> : <BookmarkPlus />}
+                <span className="max-sm:sr-only">{profile.saved ? "Shortlisted" : "Shortlist"}</span>
               </Button>
             )}
             <Button
-              className="h-11 min-w-0 flex-1 shrink rounded-xl bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700"
+              className="h-11 min-w-0 flex-1 shrink rounded-xl bg-brand-700 px-4 font-semibold text-white hover:bg-brand-800"
               disabled={busy || blockedReason !== null}
               onClick={() => onInterested(profile)}
             >
-              <Heart /> <span className="truncate">{busy ? "Sending…" : "Send request"}</span>
+              <Send /> <span className="truncate">{busy ? "Sending…" : "Request introduction"}</span>
             </Button>
           </div>
         </DialogContent>

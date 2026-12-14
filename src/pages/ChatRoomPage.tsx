@@ -50,9 +50,9 @@ const FAMILY_PROMPTS = [
 ];
 
 const DIRECT_PROMPTS = [
-  "Assalamu alaikum. How was your day?",
-  "What does your ideal daily deen routine look like?",
-  "What are your core expectations for a blessed marriage?",
+  "Assalamu alaikum. What are you hoping for in a marriage?",
+  "How would you like us to grow in our deen together?",
+  "What role would you like our families to play after nikah?",
 ];
 
 export function ChatRoomPage() {
@@ -358,8 +358,8 @@ export function ChatRoomPage() {
             )}
           >
             <MessageSquare className="size-4 shrink-0" />
-            <span className="truncate sm:hidden">Direct chat</span>
-            <span className="hidden sm:inline">Personal Suitor Chat</span>
+            <span className="truncate sm:hidden">Private room</span>
+            <span className="hidden sm:inline">Private room (the two of you)</span>
             {chat.data.unread.DIRECT > 0 && (
               <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
                 {chat.data.unread.DIRECT}
@@ -381,19 +381,20 @@ export function ChatRoomPage() {
                 Family lounge
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                Chaperoned: visible to both of you and your mahram ({view.mahram?.displayName ?? "chaperone"}). Ideal
-                for introductions, family questions and marriage logistics.
+                Chaperoned: visible to both of you and your mahram ({view.mahram?.displayName ?? "chaperone"}). Begin
+                here, and use it for introductions, family questions and plans for nikah.
               </p>
             </div>
           ) : (
             <div>
               <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-brand-800 uppercase tracking-wide">
                 <Lock className="size-3.5 text-brand-600" />
-                Direct room
+                Private room
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                Private to the two of you; your mahram cannot see this room. Keep it purposeful, and write only what
-                you would be comfortable for your family to read.
+                Only the two of you can read this room; your mahram cannot. Keep it to faith, family and marriage, avoid
+                flirtatious or intimate talk, and write only what you would be comfortable for your family to read. If
+                anything makes you uneasy, flag the message or open the Safety Centre.
               </p>
             </div>
           )}

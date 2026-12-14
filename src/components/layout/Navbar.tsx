@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Bell, BookOpen, Compass, Heart, LayoutDashboard, LogOut, MessageSquare, Send, Settings, Shield, Users } from "lucide-react";
+import { Bell, BookOpen, Compass, LayoutDashboard, LogOut, MessageSquare, Send, Settings, Shield, Users } from "lucide-react";
 import { motion } from "motion/react";
 import { useAuth } from "../../context/AuthContext";
 import { usePolling } from "../../hooks/useAsync";
@@ -11,6 +11,7 @@ import type { ActivitySummary, UserRole } from "../../lib/contracts";
 import { initials } from "../../lib/format";
 import { cn } from "../../lib/utils";
 import { Button, buttonVariants } from "../ui/button";
+import { BrandMark } from "../shared/BrandMark";
 
 interface NavItem {
   to: string;
@@ -24,7 +25,7 @@ function navItemsFor(role: UserRole): NavItem[] {
   const chats: NavItem = { to: "/chats", label: "Chats", icon: <MessageSquare />, badge: "unreadMessages" };
   const family: NavItem = { to: "/family", label: "Family", icon: <Users /> };
   const readiness: NavItem = { to: "/readiness", label: "Readiness", icon: <BookOpen /> };
-  const discover: NavItem = { to: "/discover", label: "Discover", icon: <Compass /> };
+  const discover: NavItem = { to: "/discover", label: "Introductions", icon: <Compass /> };
   switch (role) {
     case "SOLO":
     case "DEPENDENT":
@@ -138,7 +139,7 @@ export function Navbar() {
       >
         <div className="mx-auto flex h-(--nav-h) max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link to={home} className="flex h-10 items-center gap-2">
-            <Heart className="size-6 fill-brand-600 text-brand-600 sm:size-7" aria-hidden />
+            <BrandMark className="size-7 text-brand-700 sm:size-8" />
             <span className="font-display text-xl font-semibold tracking-tight text-brand-900 sm:text-2xl">NikahPath</span>
           </Link>
 

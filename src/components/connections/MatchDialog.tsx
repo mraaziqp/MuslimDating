@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { HeartHandshake, MessageSquare } from "lucide-react";
+import { MessageSquare, Users } from "lucide-react";
 import type { ConnectionView } from "../../lib/contracts";
 import { counterpart } from "../../lib/format";
 import { cn } from "../../lib/utils";
@@ -14,12 +14,12 @@ export function MatchDialog({ view, onClose }: { view: ConnectionView | null; on
         <DialogContent className="rounded-3xl text-center sm:max-w-sm">
           <DialogHeader className="items-center">
             <span className="mb-1 flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-              <HeartHandshake className="size-7" />
+              <Users className="size-7" />
             </span>
-            <DialogTitle className="text-xl font-bold">Alhamdulillah — your chat is open</DialogTitle>
+            <DialogTitle className="font-display text-xl font-semibold">Alhamdulillah, your conversation is open</DialogTitle>
             <DialogDescription>
-              You and {counterpart(view).displayName} can now get to know each other
-              {view.mahram ? `, with ${view.mahram.displayName} as chaperone` : ""}. Begin with salaam and a sincere
+              You and {counterpart(view).displayName} can now get to know each other in the family lounge
+              {view.mahram ? `, with ${view.mahram.displayName} present as mahram` : ""}. Begin with salaam and a sincere
               intention.
             </DialogDescription>
           </DialogHeader>

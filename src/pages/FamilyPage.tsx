@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Copy, KeyRound, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
+import { GuardianChecklist } from "../components/family/GuardianChecklist";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
 import { ErrorState, PageHeader, PageLoader } from "../components/shared/PageState";
 import { Badge } from "../components/ui/badge";
@@ -90,8 +91,26 @@ export function FamilyPage() {
     <div className="mx-auto max-w-3xl space-y-6 p-4">
       <PageHeader
         title="Family & chaperones"
-        description="Walis approve connections; mahrams join the family lounge of each chat. Links are made with single-use invite codes."
+        description="Your wali guides and approves introductions; a mahram is present in the family lounge of every conversation."
       />
+
+      {isSeeker && (
+        <Card className="border-none shadow-sm">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ShieldCheck className="size-4 text-brand-500" /> Involving your family
+            </CardTitle>
+            <CardDescription>
+              {user.gender === "female"
+                ? "We strongly encourage every sister to involve her wali. These steps keep your introductions protected and honourable."
+                : "Involving your family from the start brings openness and barakah to the process."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <GuardianChecklist user={user} family={family.data} />
+          </CardContent>
+        </Card>
+      )}
 
       {isSeeker && (
         <Card className="border-none shadow-sm">
@@ -100,14 +119,16 @@ export function FamilyPage() {
               <UserPlus className="size-4 text-brand-500" /> Invite your wali or mahram
             </CardTitle>
             <CardDescription>
-              Create a code and share it privately. Your wali must register as <strong>Parent / Wali</strong>; a mahram registers as{" "}
-              <strong>Mahram</strong>. Codes expire after 72 hours.
+              Create a code and give it to them in person or by message. They create their own NikahPath account, choosing{" "}
+              <strong>Parent / Wali</strong> or <strong>Mahram (Chaperone)</strong>, then enter the code on their Family page.
+              Each code works once and expires after 72 hours.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {user.requiresParentalVetting && !guardians.some((g) => g.kind === "WALI") && (
               <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                <ShieldCheck className="mt-0.5 size-4 shrink-0" /> Your requests require wali approval — link your wali to start connecting.
+                <ShieldCheck className="mt-0.5 size-4 shrink-0" /> Wali review is on, so your requests wait for your wali. Link your
+                wali to start.
               </p>
             )}
             <div className="flex flex-wrap gap-2">

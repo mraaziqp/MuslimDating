@@ -1,5 +1,16 @@
 # Production changelog
 
+## Unreleased — `feature/islamic-tone-redesign`
+
+Presentation only. Owner decisions of 13 Dec 2026 keep every rule as it was: two chat rooms, a wali optional but strongly prompted for sisters, either side may request, photos private until mutual consent.
+
+- **Introductions instead of Discover:** the swipe deck, its gestures and the heart, ✕ and "Pass" buttons are gone. Profiles are calm biodata cards with "Request introduction", "Not for me" (private, with undo) and a private "Shortlist". The first visit shows "How introductions work" (read the biodata, request, talk with a mahram present, involve families and make istikhara).
+- **One look for every profile:** a deep-green band with a gold geometric pattern and a small private photo, in place of colourful gradient panels with the name overlaid.
+- **New mark:** an eight-pointed star replaces the heart in the header and the app icons.
+- **Sisters' guardians:** a "Set up your wali and mahram" prompt on Introductions and Requests until a wali or mahram is linked (it can be put off for a visit). The Family page has an "Involving your family" checklist (link wali, link mahram, turn on wali review) and clearer invite instructions. Sign-up advises sisters who choose to go without wali review.
+- **Chats:** the rooms are "Family lounge (with mahram)" and "Private room (the two of you)", each with its own etiquette note. The private room's conversation starters are about marriage, deen and family. Notifications say "In your private room".
+- Wording across the landing page, requests, the match dialog and the profile settings ("Wali review").
+
 ## Unreleased — `feature/release-safety-net`
 
 ### Release safety net

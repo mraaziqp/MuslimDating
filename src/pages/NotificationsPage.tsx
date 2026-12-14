@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Bell, CalendarClock, HeartHandshake, LifeBuoy, MessageCircle, MessageSquareOff, Send, Shield, XCircle } from "lucide-react";
+import { Bell, CalendarClock, LifeBuoy, MessageCircle, MessageSquareOff, Send, Shield, Users, XCircle } from "lucide-react";
 import { EmptyState, ErrorState, PageHeader, PageLoader } from "../components/shared/PageState";
 import { useAsync } from "../hooks/useAsync";
 import { announceActivityChanged } from "../lib/activity";
@@ -13,7 +13,7 @@ const ICONS: Record<NotificationKind, ReactNode> = {
   REQUEST_RECEIVED: <Send />,
   WALI_APPROVAL_NEEDED: <Shield />,
   REQUEST_DECLINED: <XCircle />,
-  CHAT_OPENED: <HeartHandshake />,
+  CHAT_OPENED: <Users />,
   NEW_MESSAGE: <MessageCircle />,
   CHAT_CLOSING_SOON: <CalendarClock />,
   CHAT_CLOSED: <MessageSquareOff />,
